@@ -28,7 +28,7 @@
     "bootstrap": "^5.3.3",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
-    "sweetalert2": "^11.10.8",
+    "sweetalert2": "^11.26.26",
     "tslib": "^2.3.0",
     "zone.js": "~0.16.3"
   },
