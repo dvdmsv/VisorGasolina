@@ -29,8 +29,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Descargar los precios de ayer
-        run: npm run recolectar:historico -- --solo-ayer
+      - name: Descargar los precios de ayer y los huecos de las dos últimas semanas
+        run: npm run recolectar:historico -- --desde=$(date -u -d '14 days ago' +%Y-%m-%d)
 
       - name: Comprobar que la serie se puede generar
         run: npm run generar:historico
@@ -44,5 +44,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add datos/dias
-          git commit -m "datos: precios del $(date -u -d yesterday +%Y-%m-%d)"
+          git commit -m "datos: precios hasta el $(date -u -d yesterday +%Y-%m-%d)"
           git push

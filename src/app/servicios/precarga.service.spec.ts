@@ -6,7 +6,7 @@ import { PrecargaService } from './precarga.service';
 import { CacheRespuestasService } from './cache-respuestas.service';
 import { UbicacionService } from './ubicacion.service';
 
-const BASE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
 /** Plaza Mayor de Madrid: la tabla de límites propone Madrid (28) y Toledo (45). */
 const MADRID = { coords: { latitude: 40.4155, longitude: -3.7074 } } as GeolocationPosition;
 

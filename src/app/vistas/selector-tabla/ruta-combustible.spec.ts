@@ -10,7 +10,7 @@ import { PreferenciasService } from '../../servicios/preferencias.service';
 import { UbicacionService } from '../../servicios/ubicacion.service';
 import { RespuestaEstaciones } from '../../clases/respuesta-api';
 
-const BASE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
 
 const respuesta: RespuestaEstaciones = {
   Fecha: '21/09/2026 9:00:00',

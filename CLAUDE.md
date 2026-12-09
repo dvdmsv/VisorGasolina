@@ -235,7 +235,13 @@ HTML.
 
 ## API del Ministerio: rarezas que hay que respetar
 
-Base: `https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/`
+Base: `https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/`
+
+- **El dominio cambió en diciembre de 2026.** El antiguo, `sedeaplicaciones.minetur.gob.es`, responde
+  503 (el «Service Unavailable» de IIS, en 0,1 s) a toda la API aunque la raíz del servidor da 200.
+  El nuevo sirve exactamente lo mismo y con `Access-Control-Allow-Origin: *`. Si vuelve a moverse,
+  el dominio aparece en el servicio, en los dos scripts de `scripts/`, en los specs, en la CSP de
+  `netlify.toml` y en la política de privacidad.
 
 - Precios y coordenadas llegan como **texto con coma decimal** (`aNumero` en `clases/mapeo.ts`).
 - Campos con tilde: `Rótulo`, `Dirección`. Campo con espacios y paréntesis: `Longitud (WGS84)`.

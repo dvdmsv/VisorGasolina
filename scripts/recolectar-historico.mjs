@@ -21,7 +21,7 @@
 import { writeFile, readdir, mkdir } from 'node:fs/promises';
 
 const BASE =
-  'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/';
+  'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/';
 const DIRECTORIO = 'datos/dias';
 
 /** Campo de la API e idProducto de cada combustible, igual que en src/app/clases/combustibles.ts. */
@@ -155,3 +155,10 @@ for (const iso of pendientes) {
 }
 
 console.log(`Listo: ${hechas} fechas nuevas en ${DIRECTORIO}/`);
+
+// Si ninguna fecha pendiente se pudo bajar, la API está caída o ha cambiado: el workflow tiene
+// que salir en rojo. Con salida 0, en diciembre de 2026 pasó una semana sin datos sin que nada
+// avisara (el Ministerio dejó el dominio antiguo respondiendo 503).
+if (pendientes.length > 0 && hechas === 0) {
+  process.exitCode = 1;
+}

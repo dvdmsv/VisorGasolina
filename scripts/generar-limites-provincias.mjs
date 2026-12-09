@@ -19,7 +19,7 @@ import { writeFile } from 'node:fs/promises';
 // rectángulo de su provincia, y una búsqueda de gasolina cerca de ese límite podía dejarla
 // fuera. Es un script que se ejecuta de vez en cuando; el peso no importa.
 const URL_LISTADO =
-  'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
+  'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/';
 const DESTINO = 'src/app/clases/limites-provincias.ts';
 
 /** Territorio español, para descartar coordenadas imposibles. */

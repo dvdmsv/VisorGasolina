@@ -6,7 +6,7 @@ import { ApiGasolinerasService, VIGENCIA_LISTADO_MS } from './api-gasolineras.se
 import { CacheRespuestasService } from './cache-respuestas.service';
 import { RespuestaEstaciones } from '../clases/respuesta-api';
 
-const BASE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
 
 const respuestaVacia: RespuestaEstaciones = {
   Fecha: '21/09/2026 9:00:00',

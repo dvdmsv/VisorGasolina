@@ -57,7 +57,7 @@ npm run verificar:css  # comprueba que el CSS compilado define todo lo que usan 
 Los precios provienen de la API pública de carburantes del Ministerio:
 
 ```
-https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/
+https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/
 ```
 
 | Endpoint | Para qué |

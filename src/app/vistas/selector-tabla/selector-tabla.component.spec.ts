@@ -7,7 +7,7 @@ import { SelectorTablaComponent } from './selector-tabla.component';
 import { UbicacionService } from '../../servicios/ubicacion.service';
 import { EstacionApi, RespuestaEstaciones } from '../../clases/respuesta-api';
 
-const BASE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
 
 function estacion(rotulo: string, precio: string, idMunicipio = '4276'): EstacionApi {
   return {

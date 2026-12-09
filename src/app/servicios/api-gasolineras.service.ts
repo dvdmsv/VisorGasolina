@@ -4,7 +4,7 @@ import { Observable, from, map, of, retry, shareReplay, switchMap, tap, throwErr
 import { ProvinciaApi, RespuestaEstaciones } from '../clases/respuesta-api';
 import { CacheRespuestasService } from './cache-respuestas.service';
 
-const BASE = 'https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
 const ID_VALIDO = /^\d+$/;
 
 /** Los listados por provincia o municipio son pequeños y pueden esperar poco. */
