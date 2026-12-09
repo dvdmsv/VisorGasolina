@@ -40,6 +40,43 @@ const resultados = [];
 const comprobar = (nombre, condicion, detalle = '') =>
   resultados.push({ prueba: nombre, ok: !!condicion, detalle: condicion ? '' : String(detalle).slice(0, 120) });
 
+const erroresDeConsola = () => eventos
+  .filter(e => e.method === 'Runtime.exceptionThrown' || (e.method === 'Log.entryAdded' && e.params.entry.level === 'error'))
+  .map(e => (e.params.exceptionDetails?.exception?.description || e.params.entry?.text || '').slice(0, 140));
+
+/** Peticiones que fallaron o respondieron 4xx/5xx: lo primero que mirar cuando algo falla en la CI. */
+function peticionesFallidas() {
+  const urlDe = new Map(eventos.filter(e => e.method === 'Network.requestWillBeSent')
+    .map(e => [e.params.requestId, e.params.request.url]));
+  const fallidas = eventos.filter(e => e.method === 'Network.loadingFailed')
+    .map(e => `${e.params.errorText} ${urlDe.get(e.params.requestId) ?? ''}`);
+  const conError = eventos.filter(e => e.method === 'Network.responseReceived' && e.params.response.status >= 400)
+    .map(e => `HTTP ${e.params.response.status} ${e.params.response.url}`);
+  return [...fallidas, ...conError].map(t => t.slice(0, 160));
+}
+
+/**
+ * Imprime el resultado y termina. Se llama también si el recorrido se corta a mitad: antes, un
+ * elemento que no aparecía hacía reventar el script sin decir qué había pasado hasta ahí.
+ */
+function informar(errorFatal = null) {
+  const fallos = resultados.filter(r => !r.ok);
+  console.log(`${ANCHO}px: ${resultados.length - fallos.length}/${resultados.length} comprobaciones`);
+  for (const fallo of fallos) {
+    console.log(`  FALLA: ${fallo.prueba}${fallo.detalle ? ` — ${fallo.detalle}` : ''}`);
+  }
+  if (errorFatal) {
+    console.log(`  EL RECORRIDO SE HA CORTADO: ${errorFatal.stack ?? errorFatal}`);
+  }
+  if (fallos.length > 0 || errorFatal) {
+    for (const peticion of peticionesFallidas()) console.log(`  red: ${peticion}`);
+    for (const error of erroresDeConsola()) console.log(`  consola: ${error}`);
+  }
+  try { ws.close(); } catch { /* ya cerrado */ }
+  process.exit(fallos.length === 0 && !errorFatal ? 0 : 1);
+}
+process.on('uncaughtException', error => informar(error));
+
 const peticiones = () => eventos.filter(e => e.method === 'Network.requestWillBeSent').map(e => e.params.request.url);
 const filas = () => evaluar(`document.querySelectorAll('${MOVIL ? '.gas-card' : '.tabla tbody tr'}').length`);
 const desborda = () => evaluar('document.documentElement.scrollWidth > document.documentElement.clientWidth');
@@ -200,7 +237,8 @@ const desbordes = await evaluar(`(() => {
     return caja.x < -0.5 || caja.x + caja.width > ancho + 0.5;
   }).map(t => t.textContent.trim());
 })()`);
-comprobar('ningún rótulo del gráfico se sale del área', desbordes.length === 0, desbordes.join(', '));
+comprobar('ningún rótulo del gráfico se sale del área',
+  Array.isArray(desbordes) && desbordes.length === 0, desbordes?.join(', ') ?? 'no hay gráfico');
 
 // El viewBox tiene que medir lo mismo que el elemento, o el texto sale estirado.
 const proporcion = await evaluar(`(() => {
@@ -354,17 +392,9 @@ comprobar('al confirmar avisa de que se ha quitado',
 await esperarA(`!document.querySelector('.swal2-container')`);
 comprobar('la lista de favoritos queda vacía', !(await evaluar(`!!document.querySelector('.boton-fav')`)));
 
-const errores = eventos
-  .filter(e => e.method === 'Runtime.exceptionThrown' || (e.method === 'Log.entryAdded' && e.params.entry.level === 'error'))
-  .map(e => (e.params.exceptionDetails?.exception?.description || e.params.entry?.text || '').slice(0, 140));
+const errores = erroresDeConsola();
 comprobar('sin errores de consola', errores.length === 0, errores.join(' | '));
 comprobar('sin violaciones de la CSP',
   !eventos.some(e => e.method === 'Log.entryAdded' && /Content Security Policy/i.test(e.params.entry.text ?? '')));
 
-const fallos = resultados.filter(r => !r.ok);
-console.log(`${ANCHO}px: ${resultados.length - fallos.length}/${resultados.length} comprobaciones`);
-for (const fallo of fallos) {
-  console.log(`  FALLA: ${fallo.prueba}${fallo.detalle ? ` — ${fallo.detalle}` : ''}`);
-}
-ws.close();
-process.exit(fallos.length === 0 ? 0 : 1);
+informar();

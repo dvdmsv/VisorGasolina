@@ -31,3 +31,48 @@ jobs:
 
       - name: Auditoría de seguridad
         run: npm audit --audit-level=high
+
+  # La batería de scripts/probar-en-navegador.mjs en un Chrome real, con la CSP de netlify.toml.
+  # Ve lo que los tests unitarios no pueden: teselas, CSP, carga diferida, mapa, gráfico, alertas.
+  # Usa la API real del Ministerio y OpenStreetMap: si caen, este job sale en rojo, y eso es
+  # justo lo que tiene que pasar (en diciembre de 2026 la API estuvo una semana caída sin aviso).
+  navegador:
+    needs: verificar
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Build de producción
+        run: npm run build
+
+      - name: Servir el build con las cabeceras de netlify.toml
+        run: |
+          npm run servir:cabeceras > servidor.log 2>&1 &
+          for i in $(seq 30); do curl -sf -o /dev/null http://localhost:4330 && exit 0; sleep 1; done
+          cat servidor.log; exit 1
+
+      - name: DIAGNÓSTICO TEMPORAL — dónde se corta la conexión con la API
+        run: |
+          echo "IP pública del runner: $(curl -s --max-time 10 https://api.ipify.org)"
+          getent ahosts energia.serviciosmin.gob.es | head -4
+          for host in energia.serviciosmin.gob.es sedeaplicaciones.minetur.gob.es www.boe.es; do
+            curl -4 -s -o /dev/null --max-time 20 -w "$host IPv4: http=%{http_code} conectar=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s\n" "https://$host/" || echo "$host IPv4: fallo (código $?)"
+          done
+          timeout 15 bash -c 'echo > /dev/tcp/energia.serviciosmin.gob.es/443' && echo "TCP 443: abre" || echo "TCP 443: no abre"
+
+      # Un perfil nuevo por ancho: el permiso de ubicación y la caché se arrastran entre tandas.
+      - name: Batería en móvil (390 px)
+        run: scripts/probar-en-chrome.sh 390
+
+      - name: Batería en escritorio (1440 px)
+        run: scripts/probar-en-chrome.sh 1440
