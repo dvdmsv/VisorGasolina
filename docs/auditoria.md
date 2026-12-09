@@ -159,7 +159,8 @@ donde amortiguar las caídas del Ministerio. Dejaría de ser una aplicación sol
   antes. Sigue siendo el punto más caro de la interfaz: una lista virtualizada lo bajaría más.
 - **Zoneless**: Angular 22 permite eliminar `zone.js` (unos 35 kB y mejor rendimiento). El estado ya
   está en *signals*, así que el cambio es viable, pero conviene hacerlo con calma y probando a mano.
-- **Ordenación configurable**: por precio, distancia o coste total, hoy implícita según el modo.
+- ~~**Ordenación configurable**~~. **Hecho**: «Ordenar por» precio, distancia o coste total, con
+  solo las opciones que tienen sentido en cada búsqueda y la elección recordada.
 - **Histórico de precios**: el Ministerio publica datos diarios; mostrar la tendencia de una
   gasolinera daría un valor que ningún competidor directo ofrece gratis.
 

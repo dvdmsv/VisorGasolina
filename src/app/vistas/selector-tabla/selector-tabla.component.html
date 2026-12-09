@@ -68,7 +68,7 @@
 
     <div class="form-check form-switch conmutador">
       <input class="form-check-input" type="checkbox" role="switch" id="switchCalc"
-             [checked]="modoCalculadora()" (change)="modoCalculadora.set(!modoCalculadora())">
+             [checked]="modoCalculadora()" (change)="alternarCalculadora()">
       <label class="form-check-label" for="switchCalc">Calculadora de ahorro</label>
     </div>
   </div>
@@ -114,6 +114,7 @@
       </p>
     </header>
 
+    <div class="barra-resultados">
     <div class="conmutador-vista" role="group" aria-label="Forma de ver los resultados">
       <button type="button" class="boton-vista" [class.boton-vista-activo]="vista() === 'lista'"
               [attr.aria-pressed]="vista() === 'lista'" (click)="verEn('lista')">
@@ -125,6 +126,22 @@
         <app-icono nombre="mapa" [tamano]="16" />
         Mapa
       </button>
+    </div>
+
+    <!-- En el mapa el orden no se ve, y con una sola opción no hay nada que elegir. -->
+    @if (vista() === 'lista' && ordenesDisponibles().length > 1) {
+      <div class="panel-orden">
+        <span class="panel-orden-etiqueta" id="etiqueta-orden">Ordenar por</span>
+        <div class="selector-radio" role="group" aria-labelledby="etiqueta-orden">
+          @for (criterio of ordenesDisponibles(); track criterio) {
+            <button type="button" class="boton-radio boton-orden" [class.boton-radio-activo]="orden() === criterio"
+                    [attr.aria-pressed]="orden() === criterio" (click)="ordenarPor(criterio)">
+              {{ etiquetasOrden[criterio] }}
+            </button>
+          }
+        </div>
+      </div>
+    }
     </div>
 
     @if (vista() === 'mapa') {

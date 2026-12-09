@@ -22,6 +22,7 @@ import { COMBUSTIBLES, campoCombustibleValido, etiquetaCombustible, productoDeCo
 import { comoNombrePropio, mapearGasolineras, mapearLocalidades, mapearProvincias, precioMedio } from '../../clases/mapeo';
 import { provinciasCercanas } from '../../clases/limites-provincias';
 import { RADIOS_KM, RadioKm, margenEnGrados, radioValido } from '../../clases/radio';
+import { CriterioOrden, ETIQUETAS_ORDEN, criterioEfectivo, criteriosDisponibles, masBarata, ordenar } from '../../clases/orden';
 import { paraBuscar } from '../../clases/texto';
 import { ApiGasolinerasService, CAMPO_PRECIO_PRODUCTO } from '../../servicios/api-gasolineras.service';
 import { AlertasService } from '../../servicios/alertas.service';
@@ -107,6 +108,19 @@ export class SelectorTablaComponent implements OnInit {
   readonly consumo = signal(6.5);
   readonly litros = signal(40);
 
+  /**
+   * Orden elegido por el usuario y recordado entre visitas. Si no se puede aplicar (la distancia
+   * sin búsqueda por ubicación, el coste sin calculadora), manda el de siempre.
+   */
+  private readonly ordenElegido = signal(this.preferencias.get('orden'));
+  private readonly contextoOrden = computed(() => ({
+    porUbicacion: this.busquedaPorUbicacion(),
+    calculadora: this.modoCalculadora()
+  }));
+  readonly ordenesDisponibles = computed(() => criteriosDisponibles(this.contextoOrden()));
+  readonly orden = computed(() => criterioEfectivo(this.ordenElegido(), this.contextoOrden()));
+  readonly etiquetasOrden = ETIQUETAS_ORDEN;
+
 
   /** Segmento de la URL: las cuatro rutas de combustible comparten componente. */
   private readonly segmentoRuta = toSignal(
@@ -139,13 +153,10 @@ export class SelectorTablaComponent implements OnInit {
       ? this.resultados()
       : this.resultados().filter(g => paraBuscar(g.rotulo).includes(busqueda));
 
-    if (!this.modoCalculadora()) {
-      return filtradas;
-    }
-    return this.ubicacion.calcularCostes(filtradas, {
-      consumo: this.consumo(),
-      litros: this.litros()
-    });
+    const conCostes = this.modoCalculadora()
+      ? this.ubicacion.calcularCostes(filtradas, { consumo: this.consumo(), litros: this.litros() })
+      : filtradas;
+    return ordenar(conCostes, this.orden());
   });
 
   /** Total sin filtrar, para poder decir «12 de 41» y que la media cuadre. */
@@ -185,8 +196,11 @@ export class SelectorTablaComponent implements OnInit {
         if (total === 0) {
           return 'Ninguna gasolinera coincide con el filtro';
         }
+        // La más barata por precio, no la primera de la lista: con el orden por distancia, la
+        // primera es la más cercana.
+        const barata = masBarata(this.gasolineras())!;
         return `${this.resumenRecuento()} en ${this.nombreLocalidad()}. ` +
-          `La más barata, ${this.gasolineras()[0].rotulo}, a ${this.gasolineras()[0].precio.toFixed(3)} euros`;
+          `La más barata, ${barata.rotulo}, a ${barata.precio.toFixed(3)} euros`;
       }
       default:
         return '';
@@ -215,6 +229,7 @@ export class SelectorTablaComponent implements OnInit {
     effect(() => {
       this.filtroNombre();
       this.tamanoPagina();
+      this.orden();
       this.pagina.set(1);
     });
 
@@ -519,6 +534,20 @@ export class SelectorTablaComponent implements OnInit {
     const posicion = this.ubicacion.ultimaPosicion();
     if (this.busquedaPorUbicacion() && posicion) {
       this.buscarCercanas(posicion.latitud, posicion.longitud);
+    }
+  }
+
+  ordenarPor(criterio: CriterioOrden) {
+    this.ordenElegido.set(criterio);
+    this.preferencias.set('orden', criterio);
+  }
+
+  /** Activar la calculadora es pedir el coste total: la lista pasa a ordenarse por él. */
+  alternarCalculadora() {
+    const activa = !this.modoCalculadora();
+    this.modoCalculadora.set(activa);
+    if (activa) {
+      this.ordenarPor('coste');
     }
   }
 

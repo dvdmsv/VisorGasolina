@@ -223,10 +223,37 @@
 }
 
 // --- Conmutador lista / mapa ---
+// Conmutador Lista/Mapa y, a su lado en escritorio, el orden de la lista.
+.barra-resultados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vg-espacio-3);
+  margin-bottom: var(--vg-espacio-4);
+}
+
+.panel-orden {
+  display: flex;
+  align-items: center;
+  gap: var(--vg-espacio-2);
+  flex: 1 1 18rem;
+  max-width: 26rem;
+}
+
+.panel-orden-etiqueta {
+  color: var(--bs-secondary-color);
+  font-size: var(--vg-texto-sm);
+  white-space: nowrap;
+}
+
+.panel-orden .selector-radio {
+  flex: 1;
+}
+
 .conmutador-vista {
   display: inline-flex;
   gap: 2px;
-  margin-bottom: var(--vg-espacio-4);
   padding: 3px;
   border: 1px solid var(--bs-border-color);
   border-radius: var(--vg-radio-control);

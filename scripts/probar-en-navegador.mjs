@@ -317,6 +317,32 @@ comprobar('la zona pasa a ser «Cerca de ti»',
 comprobar('solo se piden las provincias cercanas',
   peticiones().some(u => u.includes('FiltroProvinciaProducto/')));
 
+// --- Orden ---
+// Lee de la página visible los precios o las distancias, en el orden en que se ven.
+const filaResultado = MOVIL ? '.gas-card' : '.tabla tbody tr';
+const numerosVisibles = selector => evaluar(`[...document.querySelectorAll('${filaResultado}')]
+  .map(fila => fila.querySelector('${selector}')?.textContent ?? '')
+  .map(t => Number(t.replace(/[^\\d,]/g, '').replace(',', '.')))`);
+const ascendente = lista => Array.isArray(lista) && lista.length > 1 && lista.every((n, i) => i === 0 || n >= lista[i - 1]);
+const selectorDistancia = MOVIL ? '.localidad .cifra' : '.col-distancia';
+const botonOrden = texto =>
+  `[...document.querySelectorAll('.boton-orden')].find(b => b.textContent.trim() === '${texto}')`;
+
+const distancias = await numerosVisibles(selectorDistancia);
+comprobar('cerca de mí se ordena por distancia', ascendente(distancias), distancias?.join(' '));
+comprobar('se ofrece ordenar por precio o por distancia',
+  (await evaluar(`[...document.querySelectorAll('.boton-orden')].map(b => b.textContent.trim()).join('|')`)) === 'Precio|Distancia');
+await evaluar(`${botonOrden('Precio')}?.click()`);
+await sleep(500);
+const precios = await numerosVisibles('.precio');
+comprobar('al elegir «Precio» la lista va de más barata a más cara', ascendente(precios), precios?.join(' '));
+comprobar('el orden elegido se anuncia como pulsado',
+  await evaluar(`${botonOrden('Precio')}?.getAttribute('aria-pressed') === 'true'`));
+comprobar('el orden elegido se recuerda', (await evaluar(`localStorage.getItem('pref.orden')`)) === 'precio');
+// Se deja como estaba: lo que sigue cuenta con el orden por distancia.
+await evaluar(`${botonOrden('Distancia')}?.click()`);
+await sleep(400);
+
 // --- Radio de búsqueda ---
 const recuento = async () => {
   const texto = await evaluar(`document.querySelector('.resumen-datos')?.textContent ?? ''`);

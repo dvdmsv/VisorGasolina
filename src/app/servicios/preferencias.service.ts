@@ -12,7 +12,9 @@ export type ClavePreferencia =
   | 'usaUbicacion'
   /** Última forma elegida para ver los resultados: lista o mapa. */
   | 'vista'
-  | 'radio';
+  | 'radio'
+  /** Orden elegido para la lista: precio, distancia o coste total. */
+  | 'orden';
 
 const PREFIJO = 'pref.';
 
