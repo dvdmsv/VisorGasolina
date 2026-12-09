@@ -19,6 +19,8 @@ export interface EstacionApi {
   CCAA: string;
   Latitud: string;
   'Longitud (WGS84)': string;
+  /** Texto libre con el horario, como «L-V: 06:00-22:00; S-D: 07:00-22:00». Ver clases/horario.ts. */
+  Horario: string;
   /** Los precios llegan como texto con coma decimal, o vacíos si no se sirve ese combustible. */
   [campoPrecio: string]: string;
 }

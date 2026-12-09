@@ -254,6 +254,12 @@ Base: `https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarbu
 - **La API tiene un typo propio: devuelve `IDPovincia`**, sin la «r», en el listado de provincias y
   en cada estación. No es un error del proyecto; no lo "corrijas" al leer.
 - Una estación que no sirve un combustible trae la cadena vacía en ese campo.
+- **El horario es texto libre** (`Horario`): «L-D: 24H», «L-V: 08:00-13:30 y 15:30-20:00; S: …».
+  `clases/horario.ts` lo interpreta: entiende el **95,6 %** de las estaciones. El resto son todas un
+  único tramo de un solo día («L: 24H», 505 estaciones), que es ambiguo y se da por **desconocido**:
+  no se etiqueta ni lo quita el filtro «Solo abiertas ahora», que solo descarta las que se sabe
+  cerradas. Canarias (provincias 35 y 38) se compara con su propia hora. Medido sobre el listado
+  nacional; si cambia el formato, volver a medirlo antes de tocar la gramática.
 - **La búsqueda por ubicación pide solo las provincias cercanas**, no ningún listado nacional:
   `EstacionesTerrestres/FiltroProvinciaProducto/{idProvincia}/{idProducto}`, entre 16 y 322 KB por
   provincia. El listado completo (12,2 MB) y el de un solo combustible (4,3 MB) ya no se usan; la

@@ -24,6 +24,7 @@ function estacion(rotulo: string, precio: string, idMunicipio = '4276'): Estacio
     CCAA: 'Madrid, Comunidad de',
     Latitud: '40,416775',
     'Longitud (WGS84)': `-3,70${precio.slice(-2)}`,
+    Horario: 'L-D: 24H',
     'Precio Gasoleo A': precio
   } as EstacionApi;
 }

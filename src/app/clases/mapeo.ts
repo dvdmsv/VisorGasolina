@@ -57,6 +57,8 @@ export function mapearGasolineras(
       rotulo: estacion['Rótulo'],
       localidad: comoNombrePropio(estacion.Localidad),
       provincia: comoNombrePropio(estacion.Provincia),
+      idProvincia: estacion.IDProvincia,
+      horario: estacion.Horario?.trim() || undefined,
       direccion: comoNombrePropio(estacion['Dirección']),
       precio,
       latitud,

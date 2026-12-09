@@ -128,6 +128,28 @@ comprobar('muestra resultados de la provincia', (await filas()) > 0);
 comprobar('el nombre de la zona se escribe legible',
   (await evaluar(`document.querySelector('.resumen-zona')?.textContent`)) === 'Ávila');
 
+// --- Horario ---
+// La etiqueta depende de la hora a la que corra la batería, así que se comprueba lo que no
+// cambia: que hay etiquetas, que «solo abiertas» no deja ninguna cerrada y que se recuerda.
+const etiquetasHorario = () => evaluar(`[...document.querySelectorAll('.horario')].map(e => e.textContent.trim())`);
+const etiquetas = await etiquetasHorario();
+comprobar('cada gasolinera dice si está abierta', Array.isArray(etiquetas) && etiquetas.length > 0 &&
+  etiquetas.every(t => /^(24 h|Abierta|Cerrada)/.test(t)), etiquetas?.slice(0, 3).join(' | '));
+const recuentoAntes = await evaluar(`document.querySelector('.resumen-datos')?.textContent ?? ''`);
+await evaluar(`document.querySelector('#switchAbiertas').click()`);
+await sleep(600);
+const recuentoDespues = await evaluar(`document.querySelector('.resumen-datos')?.textContent ?? ''`);
+const cerradasVisibles = await evaluar(`document.querySelectorAll('.horario-cerrada').length`);
+comprobar('«solo abiertas ahora» quita las cerradas', cerradasVisibles === 0 &&
+  (recuentoDespues === recuentoAntes || / de \d+ estaci/.test(recuentoDespues) ||
+    (await evaluar(`document.body.innerText.includes('Ninguna de esta zona está abierta ahora')`))),
+  `${cerradasVisibles} cerradas; «${recuentoAntes}» -> «${recuentoDespues}»`);
+comprobar('«solo abiertas ahora» se recuerda', (await evaluar(`localStorage.getItem('pref.soloAbiertas')`)) === '1');
+await evaluar(`document.querySelector('#switchAbiertas').click()`);
+await sleep(500);
+comprobar('al quitarlo vuelven todas',
+  (await evaluar(`document.querySelector('.resumen-datos')?.textContent ?? ''`)) === recuentoAntes);
+
 await evaluar(`(() => {
   const campo = document.querySelector('#nombre');
   const asignar = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;

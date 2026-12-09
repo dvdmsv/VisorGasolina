@@ -71,6 +71,12 @@
              [checked]="modoCalculadora()" (change)="alternarCalculadora()">
       <label class="form-check-label" for="switchCalc">Calculadora de ahorro</label>
     </div>
+
+    <div class="form-check form-switch conmutador">
+      <input class="form-check-input" type="checkbox" role="switch" id="switchAbiertas"
+             [checked]="soloAbiertas()" (change)="alternarSoloAbiertas()">
+      <label class="form-check-label" for="switchAbiertas">Solo abiertas ahora</label>
+    </div>
   </div>
 
   @if (modoCalculadora()) {
@@ -187,6 +193,11 @@
                 @if (mostrarLocalidad()) {
                   <span class="localidad">{{ gasolinera.localidad }}</span>
                 }
+                @let apertura = aperturaDe(gasolinera);
+                @if (apertura.etiqueta) {
+                  <span class="horario" [class.horario-cerrada]="apertura.estado === 'cerrada'"
+                        [title]="'Horario: ' + gasolinera.horario">{{ apertura.etiqueta }}</span>
+                }
               </td>
               <td>
                 <a class="direccion" target="_blank" rel="noopener noreferrer" [href]="enlaceMapa(gasolinera)">
@@ -247,6 +258,11 @@
                     <span class="cifra">a {{ gasolinera.distancia | number: '1.1-2' }} km</span>
                   }
                 </span>
+              }
+              @let apertura = aperturaDe(gasolinera);
+              @if (apertura.etiqueta) {
+                <span class="horario" [class.horario-cerrada]="apertura.estado === 'cerrada'"
+                      [title]="'Horario: ' + gasolinera.horario">{{ apertura.etiqueta }}</span>
               }
             </div>
 
@@ -356,9 +372,12 @@
 
 @if (estado() === 'listo' && gasolineras().length === 0) {
   <p class="estado-vacio">
-    @if (hayFiltro()) {
+    @if (hayFiltroNombre()) {
       Ninguna gasolinera se llama así por aquí.
       <button type="button" class="btn btn-link p-0" (click)="vaciarFiltroNombre()">Quitar el filtro</button>
+    } @else if (soloAbiertas()) {
+      Ninguna de esta zona está abierta ahora.
+      <button type="button" class="btn btn-link p-0" (click)="alternarSoloAbiertas()">Ver también las cerradas</button>
     } @else {
       Esta zona no tiene estaciones con {{ etiquetaGasolina() }}.
     }

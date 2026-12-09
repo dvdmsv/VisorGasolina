@@ -17,11 +17,25 @@ function estacion(parcial: Partial<EstacionApi> = {}): EstacionApi {
     CCAA: 'Madrid, Comunidad de',
     Latitud: '40,416775',
     'Longitud (WGS84)': '-3,703790',
+    Horario: 'L-D: 24H',
     'Precio Gasoleo A': '1,459',
     'Precio Gasolina 95 E5': '1,529',
     ...parcial
   } as EstacionApi;
 }
+
+describe('mapearGasolineras: horario y provincia', () => {
+  it('conserva el horario y el código de provincia de la estación', () => {
+    const [gasolinera] = mapearGasolineras([estacion()], 'Precio Gasoleo A');
+    expect(gasolinera.horario).toBe('L-D: 24H');
+    expect(gasolinera.idProvincia).toBe('28');
+  });
+
+  it('un horario vacío queda sin definir, no como texto vacío', () => {
+    const [gasolinera] = mapearGasolineras([estacion({ Horario: '  ' })], 'Precio Gasoleo A');
+    expect(gasolinera.horario).toBeUndefined();
+  });
+});
 
 describe('aNumero', () => {
   it('convierte el texto con coma decimal de la API', () => {

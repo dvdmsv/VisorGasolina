@@ -22,6 +22,7 @@ import { COMBUSTIBLES, campoCombustibleValido, etiquetaCombustible, productoDeCo
 import { comoNombrePropio, mapearGasolineras, mapearLocalidades, mapearProvincias, precioMedio } from '../../clases/mapeo';
 import { provinciasCercanas } from '../../clases/limites-provincias';
 import { RADIOS_KM, RadioKm, margenEnGrados, radioValido } from '../../clases/radio';
+import { Apertura, estadoApertura } from '../../clases/horario';
 import { CriterioOrden, ETIQUETAS_ORDEN, criterioEfectivo, criteriosDisponibles, masBarata, ordenar } from '../../clases/orden';
 import { paraBuscar } from '../../clases/texto';
 import { ApiGasolinerasService, CAMPO_PRECIO_PRODUCTO } from '../../servicios/api-gasolineras.service';
@@ -99,6 +100,14 @@ export class SelectorTablaComponent implements OnInit {
 
   // --- Filtro, paginación y calculadora ---
   readonly filtroNombre = signal('');
+
+  /**
+   * Hora actual. Avanza cada minuto para que «abierta» o «cerrada» no se quede antigua con la
+   * página abierta (ver el constructor).
+   */
+  readonly ahora = signal(new Date());
+  /** Solo quita las que se sabe que están cerradas: las de horario desconocido se quedan. */
+  readonly soloAbiertas = signal(this.preferencias.get('soloAbiertas') === '1');
   readonly pagina = signal(1);
 
   /** Gasolinera cuya ficha con el histórico está abierta, o null si no hay ninguna. */
@@ -149,9 +158,14 @@ export class SelectorTablaComponent implements OnInit {
   /** Resultados tras el filtro por nombre y, si procede, el cálculo de coste del trayecto. */
   readonly gasolineras = computed(() => {
     const busqueda = paraBuscar(this.filtroNombre().trim());
-    const filtradas = busqueda === ''
+    const porNombre = busqueda === ''
       ? this.resultados()
       : this.resultados().filter(g => paraBuscar(g.rotulo).includes(busqueda));
+    // `ahora` solo se lee con el filtro activo: así el resto del tiempo el reloj no recalcula
+    // la lista cada minuto.
+    const filtradas = this.soloAbiertas()
+      ? porNombre.filter(g => estadoApertura(g.horario, this.ahora(), g.idProvincia).estado !== 'cerrada')
+      : porNombre;
 
     const conCostes = this.modoCalculadora()
       ? this.ubicacion.calcularCostes(filtradas, { consumo: this.consumo(), litros: this.litros() })
@@ -161,7 +175,8 @@ export class SelectorTablaComponent implements OnInit {
 
   /** Total sin filtrar, para poder decir «12 de 41» y que la media cuadre. */
   readonly totalSinFiltro = computed(() => this.resultados().length);
-  readonly hayFiltro = computed(() => this.filtroNombre().trim() !== '');
+  readonly hayFiltroNombre = computed(() => this.filtroNombre().trim() !== '');
+  readonly hayFiltro = computed(() => this.hayFiltroNombre() || this.soloAbiertas());
 
   /**
    * Recuento en una sola cadena. En la plantilla, los saltos de línea de un bloque @if
@@ -171,7 +186,7 @@ export class SelectorTablaComponent implements OnInit {
     const total = this.totalSinFiltro();
     const palabra = total === 1 ? 'estación' : 'estaciones';
 
-    if (this.hayFiltro()) {
+    if (this.hayFiltro() && this.gasolineras().length !== total) {
       return `${this.gasolineras().length} de ${total} ${palabra}`;
     }
     if (this.busquedaPorUbicacion()) {
@@ -225,11 +240,15 @@ export class SelectorTablaComponent implements OnInit {
   });
 
   constructor() {
+    const reloj = setInterval(() => this.ahora.set(new Date()), 60_000);
+    this.destroyRef.onDestroy(() => clearInterval(reloj));
+
     // Cualquier cambio de filtro o de tamaño de página devuelve al principio del listado.
     effect(() => {
       this.filtroNombre();
       this.tamanoPagina();
       this.orden();
+      this.soloAbiertas();
       this.pagina.set(1);
     });
 
@@ -535,6 +554,17 @@ export class SelectorTablaComponent implements OnInit {
     if (this.busquedaPorUbicacion() && posicion) {
       this.buscarCercanas(posicion.latitud, posicion.longitud);
     }
+  }
+
+  /** Si está abierta ahora, con el texto de la etiqueta. Se recalcula cada minuto. */
+  aperturaDe(gasolinera: Gasolinera): Apertura {
+    return estadoApertura(gasolinera.horario, this.ahora(), gasolinera.idProvincia);
+  }
+
+  alternarSoloAbiertas() {
+    const activo = !this.soloAbiertas();
+    this.soloAbiertas.set(activo);
+    this.preferencias.set('soloAbiertas', activo ? '1' : '');
   }
 
   ordenarPor(criterio: CriterioOrden) {

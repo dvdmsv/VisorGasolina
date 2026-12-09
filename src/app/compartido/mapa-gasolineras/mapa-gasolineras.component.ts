@@ -13,6 +13,7 @@ import {
 import { DecimalPipe } from '@angular/common';
 import type { Map as MapaLeaflet, LayerGroup, Marker, TileLayer } from 'leaflet';
 import { Gasolinera } from '../../clases/gasolinera';
+import { estadoApertura } from '../../clases/horario';
 import { ThemeService } from '../../servicios/theme.service';
 import { PrecioPipe } from '../precio.pipe';
 import {
@@ -266,6 +267,11 @@ export class MapaGasolinerasComponent {
     const distancia = gasolinera.distancia !== undefined
       ? `<p class="popup-dato">A ${gasolinera.distancia} km</p>`
       : '';
+    // Se calcula al abrir el globo, con la hora de ese momento.
+    const apertura = estadoApertura(gasolinera.horario, new Date(), gasolinera.idProvincia);
+    const horario = apertura.etiqueta
+      ? `<p class="popup-dato${apertura.estado === 'cerrada' ? ' popup-cerrada' : ''}">${escapar(apertura.etiqueta)}</p>`
+      : '';
 
     return `
       <div class="popup-gasolinera">
@@ -273,6 +279,7 @@ export class MapaGasolinerasComponent {
         <p class="popup-precio">${this.precio.transform(gasolinera.precio)}</p>
         <p class="popup-dato">${escapar(gasolinera.direccion)}</p>
         ${distancia}
+        ${horario}
         <div class="popup-acciones">
           <button type="button" class="popup-boton" data-clave="${escapar(claveDe(gasolinera))}">
             Ver histórico

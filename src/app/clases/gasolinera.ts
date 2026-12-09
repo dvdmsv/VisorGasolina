@@ -11,6 +11,14 @@ export interface Gasolinera {
   rotulo: string;
   localidad: string;
   provincia: string;
+  /**
+   * Código de provincia del Ministerio. Decide la zona horaria del horario (Canarias va una hora
+   * por detrás) y permite pedir el precio de hoy de un favorito. Opcional por los favoritos
+   * antiguos.
+   */
+  idProvincia?: string;
+  /** Horario tal como lo publica el Ministerio, por ejemplo «L-D: 24H». Ver clases/horario.ts. */
+  horario?: string;
   direccion: string;
   precio: number;
   latitud: number;

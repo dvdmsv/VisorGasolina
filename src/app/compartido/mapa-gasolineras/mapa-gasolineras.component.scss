@@ -88,6 +88,11 @@
   color: var(--bs-secondary-color);
 }
 
+.popup-cerrada {
+  color: var(--vg-precio-alto);
+  font-weight: 600;
+}
+
 .popup-acciones {
   display: flex;
   align-items: center;

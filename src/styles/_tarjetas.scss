@@ -119,7 +119,8 @@
 // En la tabla, rótulo y localidad son dos líneas de la misma celda. Se acota a los
 // span: aplicar display:block a un <td> rompe el layout de la tabla.
 .tabla span.rotulo,
-.tabla span.localidad {
+.tabla span.localidad,
+.tabla span.horario {
   display: block;
 }
 
@@ -132,6 +133,18 @@
 .localidad {
   font-size: var(--vg-texto-sm);
   color: var(--bs-secondary-color);
+}
+
+// Si está abierta ahora. Discreta: el color con significado es del precio, y aquí solo se marca
+// lo que obliga a cambiar de plan, que la gasolinera esté cerrada.
+.horario {
+  font-size: var(--vg-texto-xs);
+  color: var(--bs-secondary-color);
+}
+
+.horario-cerrada {
+  color: var(--vg-precio-alto);
+  font-weight: 600;
 }
 
 .direccion {

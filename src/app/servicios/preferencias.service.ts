@@ -14,7 +14,9 @@ export type ClavePreferencia =
   | 'vista'
   | 'radio'
   /** Orden elegido para la lista: precio, distancia o coste total. */
-  | 'orden';
+  | 'orden'
+  /** «1» si el usuario quiere ver solo las gasolineras abiertas en este momento. */
+  | 'soloAbiertas';
 
 const PREFIJO = 'pref.';
 
