@@ -16,6 +16,7 @@ npm run build       # build de producción
 npm test            # Vitest (una pasada, sin watch)
 npm run verificar:css  # comprueba que no falta ningún módulo de Bootstrap (necesita build)
 npm audit           # debe quedar en 0 vulnerabilidades
+npm run vigilar:api # comprueba que la API del Ministerio responde lo que espera la web
 
 npm run recolectar:historico   # descarga fechas nuevas a datos/dias/ (ver «El histórico»)
 npm run generar:historico      # transpone datos/dias/ a una serie por estación (lo hace el build)
@@ -246,8 +247,14 @@ Base: `https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarbu
 - **El dominio cambió en diciembre de 2026.** El antiguo, `sedeaplicaciones.minetur.gob.es`, responde
   503 (el «Service Unavailable» de IIS, en 0,1 s) a toda la API aunque la raíz del servidor da 200.
   El nuevo sirve exactamente lo mismo y con `Access-Control-Allow-Origin: *`. Si vuelve a moverse,
-  el dominio aparece en el servicio, en los dos scripts de `scripts/`, en los specs, en la CSP de
-  `netlify.toml` y en la política de privacidad.
+  el dominio aparece en el servicio, en los tres scripts de `scripts/` que llaman a la API
+  (histórico, límites y vigilancia), en los specs, en la CSP de `netlify.toml` y en la política de
+  privacidad.
+- **`npm run vigilar:api` comprueba a diario** (workflow `vigilancia-api.yml`, 07:00 UTC) que la API
+  responde lo que espera la web: código 200, CORS, los campos con tilde, el typo `IDPovincia` y la
+  coma decimal, para todos los combustibles de `clases/combustibles.ts`, que lee del propio código.
+  Si sale en rojo, dice qué ha cambiado. Para probarlo contra otro servidor: `BASE=… npm run
+  vigilar:api`.
 
 - Precios y coordenadas llegan como **texto con coma decimal** (`aNumero` en `clases/mapeo.ts`).
 - Campos con tilde: `Rótulo`, `Dirección`. Campo con espacios y paréntesis: `Longitud (WGS84)`.
