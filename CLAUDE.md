@@ -31,15 +31,19 @@ confirmación, y que no se pide ningún listado nacional. Necesita tres cosas en
 
 ```bash
 npm run build
-npm run servir:cabeceras &     # sirve el build con la CSP real de netlify.toml, en :4330
-chrome --headless=new --remote-debugging-port=9222 --user-data-dir=/tmp/perfil &
-npm run probar:navegador 390   # y 1440 para escritorio
+npm run servir:cabeceras &        # sirve el build con la CSP real de netlify.toml, en :4330
+scripts/probar-en-chrome.sh 390   # y 1440 para escritorio
 ```
 
-Vale cualquier Chrome o Chromium. Si no hay uno instalado, sirve el de Playwright
-(`npx playwright install chromium`, que lo deja en `~/.cache/ms-playwright/chromium-*/`); en WSL
-hay que añadirle `--no-sandbox`. Con `BASE=https://visorgasolina.netlify.app` la misma batería se
-pasa **contra producción**, sin build ni servidor local.
+`probar-en-chrome.sh` arranca un Chrome headless con un perfil nuevo, pasa la batería y lo cierra.
+Usa `$CHROME` o, si no está definido, el primero que encuentre. Si no hay ninguno instalado, sirve
+el de Playwright (`npx playwright install chromium`):
+`CHROME=$(ls ~/.cache/ms-playwright/chromium-*/chrome-linux64/chrome | tail -1)`. Con
+`BASE=https://visorgasolina.netlify.app` la misma batería se pasa **contra producción**, sin build
+ni servidor local.
+
+**La CI la ejecuta en cada push y en cada PR** (job `navegador` de `ci.yml`, en 390 y 1440 px).
+Usa la API real y OpenStreetMap, así que si alguno cae el job sale en rojo: es a propósito.
 
 **El perfil de Chrome debe ser nuevo en cada tanda**: el permiso de geolocalización y la caché en
 disco se arrastran entre ejecuciones y dan falsos negativos (la propia batería vacía
