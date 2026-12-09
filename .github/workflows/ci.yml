@@ -61,6 +61,17 @@ jobs:
           for i in $(seq 30); do curl -sf -o /dev/null http://localhost:4330 && exit 0; sleep 1; done
           cat servidor.log; exit 1
 
+      - name: DIAGNÓSTICO TEMPORAL — tiempos de la API desde el runner
+        run: |
+          B=https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes
+          for u in Listados/Provincias/ EstacionesTerrestres/FiltroProvinciaProducto/28/4 EstacionesTerrestres/FiltroProvincia/42; do
+            curl -s -o /dev/null --max-time 60 -w "sin Origin   %{http_code} %{time_total}s %{size_download}B $u\n" "$B/$u" || echo "sin Origin: fallo $u"
+            curl -s -o /dev/null --max-time 60 -H "Origin: http://localhost:4330" -w "con Origin   %{http_code} %{time_total}s %{size_download}B $u\n" "$B/$u" || echo "con Origin: fallo $u"
+            curl -s -o /dev/null --max-time 60 -H "Origin: http://localhost:4330" -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/140.0.0.0 Safari/537.36" -w "UA headless  %{http_code} %{time_total}s %{size_download}B $u\n" "$B/$u" || echo "UA headless: fallo $u"
+            curl -s -o /dev/null --max-time 60 -H "Origin: http://localhost:4330" -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" -w "UA normal    %{http_code} %{time_total}s %{size_download}B $u\n" "$B/$u" || echo "UA normal: fallo $u"
+          done
+          curl -s -o /dev/null -w "http2? %{http_version}\n" "$B/Listados/Provincias/"
+
       # Un perfil nuevo por ancho: el permiso de ubicación y la caché se arrastran entre tandas.
       - name: Batería en móvil (390 px)
         run: scripts/probar-en-chrome.sh 390
