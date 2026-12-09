@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { startWith, switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { Gasolinera } from '../../clases/gasolinera';
 import { COMBUSTIBLE_POR_DEFECTO, etiquetaCombustible } from '../../clases/combustibles';
 import { FavoritosService } from '../../servicios/favoritos.service';
+import { PreciosFavoritosService, claveFavorito } from '../../servicios/precios-favoritos.service';
 import { AlertasService } from '../../servicios/alertas.service';
 import { PantallaService } from '../../servicios/pantalla.service';
 import { IconoComponent } from '../../compartido/icono/icono.component';
@@ -14,12 +17,13 @@ import { FichaGasolineraComponent } from '../../compartido/ficha-gasolinera/fich
   selector: 'app-favoritos',
   templateUrl: './favoritos.component.html',
   styleUrl: './favoritos.component.scss',
-  imports: [IconoComponent, PrecioPipe, RouterLink, FichaGasolineraComponent],
+  imports: [IconoComponent, PrecioPipe, DecimalPipe, RouterLink, FichaGasolineraComponent],
   providers: [DecimalPipe],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class FavoritosComponent {
   private readonly favoritosService = inject(FavoritosService);
+  private readonly preciosFavoritos = inject(PreciosFavoritosService);
   private readonly alertas = inject(AlertasService);
 
   readonly esEscritorio = inject(PantallaService).esEscritorio;
@@ -27,6 +31,54 @@ export class FavoritosComponent {
   // El servicio es la única fuente de verdad: mantiene el signal sincronizado con localStorage.
   readonly gasolinerasFav = this.favoritosService.favoritos;
   readonly hayFavoritos = computed(() => this.gasolinerasFav().length > 0);
+
+  /**
+   * Precio de hoy y tendencia de cada favorito, o null mientras se consultan. Antes se enseñaba
+   * el precio del día en que se guardó, que con las semanas dejaba de servir para nada.
+   */
+  private readonly precios = toSignal(
+    toObservable(this.gasolinerasFav).pipe(
+      switchMap(favoritos => this.preciosFavoritos.consultar(favoritos).pipe(startWith(null)))
+    ),
+    { initialValue: null }
+  );
+
+  readonly cargandoPrecios = computed(() => this.hayFavoritos() && this.precios() === null);
+  /** Hay al menos un precio de hoy; si no, se avisa de que se ve el guardado. */
+  readonly hayPreciosDeHoy = computed(() =>
+    [...(this.precios()?.values() ?? [])].some(p => p.estado === 'listo'));
+
+  /** Lo que pinta cada fila: el precio de hoy si lo hay, o el guardado como respaldo. */
+  readonly filas = computed(() => {
+    const precios = this.precios();
+    const filas = this.gasolinerasFav().map(gasolinera => {
+      const consulta = precios?.get(claveFavorito(gasolinera));
+      const deHoy = consulta?.estado === 'listo' && consulta.precioHoy !== null;
+      return {
+        gasolinera,
+        precio: deHoy ? consulta.precioHoy! : gasolinera.precio,
+        deHoy,
+        sinPrecioHoy: consulta?.estado === 'sin-precio',
+        variacion: consulta?.variacionSemana ?? null,
+        masBarata: false
+      };
+    });
+
+    // La más barata hoy de cada combustible, si hay más de una con precio con el que comparar.
+    for (const combustible of new Set(filas.map(f => f.gasolinera.gasolina))) {
+      const conPrecio = filas.filter(f => f.deHoy && f.gasolinera.gasolina === combustible);
+      if (conPrecio.length > 1) {
+        const minimo = Math.min(...conPrecio.map(f => f.precio));
+        conPrecio.filter(f => f.precio === minimo).forEach(f => (f.masBarata = true));
+      }
+    }
+    return filas;
+  });
+
+  /** «3,2» céntimos, sin signo: la flecha ya dice si sube o baja. */
+  centimos(variacion: number): number {
+    return Math.abs(variacion * 100);
+  }
   readonly rutaInicial = COMBUSTIBLE_POR_DEFECTO.ruta;
 
   readonly etiqueta = (campoApi: string) => etiquetaCombustible(campoApi);

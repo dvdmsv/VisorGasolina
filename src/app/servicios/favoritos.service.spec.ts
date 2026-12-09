@@ -131,6 +131,18 @@ describe('completarIdentificadores', () => {
     expect(servicio.getFavoritos()[0].id).toBe('original');
   });
 
+  // La provincia permite pedir el precio de hoy en la vista de Favoritos.
+  it('completa también la provincia y el horario, sin tocar lo que ya tenía', () => {
+    const servicio = TestBed.inject(FavoritosService);
+    servicio.setFavoritos({ ...gasolinera('Repsol', 40.1, -3.7), id: 'original' });
+
+    servicio.completarIdentificadores([
+      { ...gasolinera('Repsol', 40.1, -3.7), id: 'otro', idProvincia: '28', horario: 'L-D: 24H' }
+    ]);
+
+    expect(servicio.getFavoritos()[0]).toMatchObject({ id: 'original', idProvincia: '28', horario: 'L-D: 24H' });
+  });
+
   it('sobrevive al recargar: el id completado queda guardado', () => {
     const servicio = TestBed.inject(FavoritosService);
     servicio.setFavoritos(gasolinera('Repsol', 40.1, -3.7));

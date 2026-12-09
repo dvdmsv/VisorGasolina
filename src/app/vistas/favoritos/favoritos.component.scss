@@ -61,3 +61,26 @@
     cursor: pointer;
   }
 }
+
+// Precio de hoy, con la variación de la semana y, si toca, «la más barata» debajo.
+.precio-favorito {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+// Mientras llega el de hoy, o si no se ha podido consultar, se ve el guardado, más apagado.
+.precio-guardado {
+  color: var(--bs-secondary-color);
+}
+
+.variacion {
+  font-size: var(--vg-texto-xs);
+  white-space: nowrap;
+}
+
+// Especificidad cero: si baja o sube, mandan los colores de precio-bajo y precio-alto.
+:where(.variacion) {
+  color: var(--bs-secondary-color);
+}

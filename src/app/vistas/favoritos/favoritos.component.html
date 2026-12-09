@@ -3,7 +3,13 @@
 @if (hayFavoritos()) {
   <p class="subtitulo">
     {{ gasolinerasFav().length }} {{ gasolinerasFav().length === 1 ? 'estación guardada' : 'estaciones guardadas' }}.
-    El precio es el que tenía al guardarla.
+    @if (cargandoPrecios()) {
+      Actualizando los precios…
+    } @else if (hayPreciosDeHoy()) {
+      Precios de hoy, con lo que han cambiado en una semana.
+    } @else {
+      No se han podido consultar los precios de hoy: se muestra el que tenía cada una al guardarla.
+    }
   </p>
 
   @if (esEscritorio()) {
@@ -20,7 +26,8 @@
         </tr>
       </thead>
       <tbody>
-        @for (gasolinera of gasolinerasFav(); track gasolinera.latitud + '|' + gasolinera.longitud) {
+        @for (fila of filas(); track fila.gasolinera.latitud + '|' + fila.gasolinera.longitud) {
+          @let gasolinera = fila.gasolinera;
           <tr>
             <td>
               @if (gasolinera.id) {
@@ -39,7 +46,29 @@
               </a>
             </td>
             <td><span class="localidad">{{ etiqueta(gasolinera.gasolina) }}</span></td>
-            <td class="col-precio"><span class="cifra precio">{{ gasolinera.precio | precio }}</span></td>
+            <td class="col-precio">
+              <div class="precio-favorito">
+                <span class="cifra precio" [class.precio-guardado]="!fila.deHoy"
+                      [title]="fila.deHoy ? 'Precio de hoy' : 'Precio al guardarla'">{{ fila.precio | precio }}</span>
+                @if (fila.masBarata) {
+                  <span class="etiqueta-mejor">La más barata hoy</span>
+                }
+                @if (fila.sinPrecioHoy) {
+                  <span class="variacion">Sin precio hoy</span>
+                } @else if (fila.variacion !== null) {
+                  @if (fila.variacion === 0) {
+                    <span class="variacion">Igual que hace una semana</span>
+                  } @else {
+                    <span class="variacion cifra" [class.precio-bajo]="fila.variacion < 0" [class.precio-alto]="fila.variacion > 0">
+                      <span aria-hidden="true">{{ fila.variacion < 0 ? '▼' : '▲' }} {{ centimos(fila.variacion) | number: '1.1-1' }} cts</span>
+                      <span class="visually-hidden">
+                        {{ fila.variacion < 0 ? 'Ha bajado' : 'Ha subido' }} {{ centimos(fila.variacion) | number: '1.1-1' }} céntimos desde hace una semana
+                      </span>
+                    </span>
+                  }
+                }
+              </div>
+            </td>
             <td class="col-fav">
               <button type="button" class="boton-fav" (click)="eliminar(gasolinera)"
                       [attr.aria-label]="gasolinera.rotulo + ': quitar de favoritos'">
@@ -54,7 +83,8 @@
   } @else {
   <!-- Móvil -->
   <ul class="vista-movil">
-    @for (gasolinera of gasolinerasFav(); track gasolinera.latitud + '|' + gasolinera.longitud) {
+    @for (fila of filas(); track fila.gasolinera.latitud + '|' + fila.gasolinera.longitud) {
+          @let gasolinera = fila.gasolinera;
       <li class="gas-card">
         <div class="gas-card-cabecera">
           <div class="gas-card-identidad">
@@ -70,7 +100,27 @@
           </div>
 
           <div class="gas-card-precio">
-            <span class="cifra precio">{{ gasolinera.precio | precio }}</span>
+            <div class="precio-favorito">
+              <span class="cifra precio" [class.precio-guardado]="!fila.deHoy"
+                    [title]="fila.deHoy ? 'Precio de hoy' : 'Precio al guardarla'">{{ fila.precio | precio }}</span>
+              @if (fila.masBarata) {
+                <span class="etiqueta-mejor">La más barata hoy</span>
+              }
+              @if (fila.sinPrecioHoy) {
+                <span class="variacion">Sin precio hoy</span>
+              } @else if (fila.variacion !== null) {
+                @if (fila.variacion === 0) {
+                  <span class="variacion">Igual que hace una semana</span>
+                } @else {
+                  <span class="variacion cifra" [class.precio-bajo]="fila.variacion < 0" [class.precio-alto]="fila.variacion > 0">
+                    <span aria-hidden="true">{{ fila.variacion < 0 ? '▼' : '▲' }} {{ centimos(fila.variacion) | number: '1.1-1' }} cts</span>
+                    <span class="visually-hidden">
+                      {{ fila.variacion < 0 ? 'Ha bajado' : 'Ha subido' }} {{ centimos(fila.variacion) | number: '1.1-1' }} céntimos desde hace una semana
+                    </span>
+                  </span>
+                }
+              }
+            </div>
           </div>
         </div>
 

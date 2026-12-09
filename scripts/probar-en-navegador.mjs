@@ -430,6 +430,11 @@ comprobar('el botón pasa a quitar de favoritos',
 await evaluar(`document.querySelector('a[href="/favoritos"]').click()`);
 comprobar('la página de favoritos enseña la gasolinera guardada',
   await esperarA(`location.pathname === '/favoritos' && document.querySelector('.boton-fav')`));
+// Antes enseñaba el precio del día en que se guardó; ahora pide el de hoy a la API.
+comprobar('favoritos enseña el precio de hoy',
+  await esperarA(`document.querySelector('.subtitulo')?.textContent.includes('Precios de hoy') &&
+    !document.querySelector('.precio-guardado')`, 10000),
+  await evaluar(`document.querySelector('.subtitulo')?.textContent.trim()`));
 await evaluar(`document.querySelector('.boton-fav').click()`);
 comprobar('quitarla pide confirmación con Sí y No',
   await esperarA(`document.querySelector('.swal2-confirm')?.textContent.trim() === 'Sí' &&
@@ -439,6 +444,41 @@ comprobar('al confirmar avisa de que se ha quitado',
   await esperarA(`(document.querySelector('.swal2-title')?.textContent ?? '').includes('quitada de favoritos')`));
 await esperarA(`!document.querySelector('.swal2-container')`);
 comprobar('la lista de favoritos queda vacía', !(await evaluar(`!!document.querySelector('.boton-fav')`)));
+
+// --- Combustibles añadidos ---
+const irAPestana = texto => evaluar(`[...document.querySelectorAll('.pestana')].find(a => a.textContent.trim() === '${texto}')?.click()`);
+await irAPestana('GLP (autogás)');
+await sleep(6000);
+comprobar('la pestaña GLP muestra sus gasolineras',
+  (await evaluar(`document.querySelector('h1')?.textContent ?? ''`)).startsWith('GLP') && (await filas()) > 0,
+  `${await evaluar(`location.pathname`)}: ${await filas()} filas`);
+// Con ocho pestañas, en un móvil no caben: la activa tiene que quedar a la vista.
+comprobar('la pestaña activa se ve entera en la barra', await evaluar(`(() => {
+  const activa = document.querySelector('.pestana-activa');
+  const barra = document.querySelector('.pestanas');
+  if (!activa || !barra) return false;
+  const a = activa.getBoundingClientRect(), b = barra.getBoundingClientRect();
+  return a.left >= b.left - 1 && a.right <= b.right + 1;
+})()`));
+await evaluar(`document.querySelector('.boton-ficha')?.click()`);
+await sleep(2500);
+const botonesFicha = await evaluar(`[...document.querySelectorAll('.boton-combustible')].map(b => b.textContent.trim())`);
+comprobar('la ficha ofrece solo los combustibles que vende la estación',
+  Array.isArray(botonesFicha) && botonesFicha.includes('GLP (autogás)') && botonesFicha.length < 8,
+  botonesFicha?.join(', '));
+comprobar('la ficha del GLP tiene histórico',
+  (await evaluar(`document.querySelector('.grafico-linea')?.getAttribute('d') ?? ''`)).startsWith('M'));
+await enviar('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+await enviar('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+await sleep(600);
+
+await irAPestana('AdBlue');
+await sleep(6000);
+comprobar('la pestaña AdBlue muestra sus gasolineras', (await filas()) > 0);
+comprobar('con el AdBlue no hay calculadora de ahorro', !(await evaluar(`!!document.querySelector('#switchCalc')`)));
+await irAPestana('Diésel/Gasoil');
+await sleep(4000);
+comprobar('al volver al diésel vuelve la calculadora', await evaluar(`!!document.querySelector('#switchCalc')`));
 
 const errores = erroresDeConsola();
 comprobar('sin errores de consola', errores.length === 0, errores.join(' | '));

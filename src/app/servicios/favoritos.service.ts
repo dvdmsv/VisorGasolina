@@ -31,23 +31,32 @@ export class FavoritosService {
    * porque la clave del histórico es el IDEESS y esos solo tienen coordenadas.
    */
   completarIdentificadores(gasolineras: readonly Gasolinera[]) {
-    const pendientes = this.estado().filter(g => !g.id);
-    if (pendientes.length === 0) {
+    // Además del id (la clave del histórico), se completan la provincia, que permite pedir el
+    // precio de hoy, y el horario. Lo que ya tiene el favorito no se toca.
+    const incompleto = (g: Gasolinera) => !g.id || !g.idProvincia || !g.horario;
+    if (!this.estado().some(incompleto)) {
       return;
     }
-    const porCoordenada = new Map(gasolineras.filter(g => g.id).map(g => [claveDe(g), g.id]));
+    const porCoordenada = new Map(gasolineras.map(g => [claveDe(g), g]));
     let cambiados = 0;
 
     const completados = this.estado().map(favorito => {
-      if (favorito.id) {
+      const encontrada = incompleto(favorito) ? porCoordenada.get(claveDe(favorito)) : undefined;
+      if (encontrada === undefined) {
         return favorito;
       }
-      const id = porCoordenada.get(claveDe(favorito));
-      if (id === undefined) {
+      const completado = {
+        ...favorito,
+        id: favorito.id ?? encontrada.id,
+        idProvincia: favorito.idProvincia ?? encontrada.idProvincia,
+        horario: favorito.horario ?? encontrada.horario
+      };
+      if (completado.id === favorito.id && completado.idProvincia === favorito.idProvincia &&
+        completado.horario === favorito.horario) {
         return favorito;
       }
       cambiados++;
-      return { ...favorito, id };
+      return completado;
     });
 
     if (cambiados > 0) {
@@ -55,10 +64,6 @@ export class FavoritosService {
     }
   }
 
-  /**
-   * Favoritos en JSON, para guardarlos en un fichero. Todo el estado vive en `localStorage`:
-   * vaciar los datos del navegador o cambiar de móvil se los lleva por delante.
-   */
   exportar(): string {
     return JSON.stringify({ version: 1, favoritos: this.estado() }, null, 2);
   }
