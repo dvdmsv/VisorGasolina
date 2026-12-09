@@ -38,8 +38,10 @@ npm run verificar:css  # comprueba que el CSS compilado define todo lo que usan 
 
 > Si hubiera que regenerar `package-lock.json` desde cero, `npm install` puede fallar con
 > `Cannot read properties of null (reading 'edgesOut')`: es un fallo conocido del resolutor de npm
-> con los *peers* opcionales de Vitest. Se resuelve con `npm install --legacy-peer-deps`; el
-> `package-lock.json` resultante funciona con `npm ci` sin ninguna marca adicional.
+> con los *peers* opcionales de Vitest. Se resuelve con `npm install --legacy-peer-deps`, pero ese
+> lockfile omite las dependencias *peer* (como `@popperjs/core`) y `npm ci` lo rechaza por no estar
+> sincronizado: hay que ejecutar después un `npm install` normal, que ya no falla, y comprobar
+> con `npm ci` antes de subirlo. Lo mismo vale al subir versiones de Angular a mano.
 
 ## Stack
 
