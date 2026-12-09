@@ -39,6 +39,14 @@ export class HistoricoService {
     );
   }
 
+  /**
+   * Productos de los que la estación tiene serie. Sale del mismo fichero que el histórico, que ya
+   * está en caché, así que no cuesta otra descarga.
+   */
+  getProductos(id: string): Observable<readonly string[]> {
+    return this.getEstacion(id).pipe(map(historico => (historico ? Object.keys(historico) : [])));
+  }
+
   private getFechas(): Observable<readonly string[]> {
     this.fechas$ ??= this.http.get<string[]>(`${BASE}/fechas.json`).pipe(
       timeout(TIEMPO_MAXIMO_MS),

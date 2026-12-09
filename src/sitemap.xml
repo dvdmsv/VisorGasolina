@@ -26,6 +26,26 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://visorgasolina.netlify.app/gasolina95Premium</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://visorgasolina.netlify.app/dieselRenovable</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://visorgasolina.netlify.app/glp</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://visorgasolina.netlify.app/adblue</loc>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://visorgasolina.netlify.app/favoritos</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

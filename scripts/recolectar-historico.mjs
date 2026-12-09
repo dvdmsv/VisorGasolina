@@ -13,24 +13,26 @@
  *
  *   node scripts/recolectar-historico.mjs                  # dos años hacia atrás
  *   node scripts/recolectar-historico.mjs --desde=2024-01-01
- *   node scripts/recolectar-historico.mjs --solo-ayer      # lo que ejecuta el workflow diario
+ *   node scripts/recolectar-historico.mjs --solo-ayer      # solo la fecha de ayer
+ *   node scripts/recolectar-historico.mjs --desde=2026-09-10 --completar-productos
+ *
+ * `--completar-productos` vuelve a descargar las fechas ya guardadas a las que les falte algún
+ * combustible de la lista (porque se añadió después) y les añade solo lo que falta, sin tocar lo
+ * que ya había.
  *
  * Es incremental: salta las fechas que ya están descargadas, así que se puede interrumpir y
  * relanzar sin perder el trabajo hecho.
  */
-import { writeFile, readdir, mkdir } from 'node:fs/promises';
+import { writeFile, readFile, readdir, mkdir } from 'node:fs/promises';
 
 const BASE =
   'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/';
 const DIRECTORIO = 'datos/dias';
 
-/** Campo de la API e idProducto de cada combustible, igual que en src/app/clases/combustibles.ts. */
-const COMBUSTIBLES = [
-  { campo: 'Precio Gasoleo A', idProducto: '4' },
-  { campo: 'Precio Gasoleo Premium', idProducto: '5' },
-  { campo: 'Precio Gasolina 95 E5', idProducto: '1' },
-  { campo: 'Precio Gasolina 98 E5', idProducto: '3' }
-];
+import { combustiblesDeLaAplicacion } from './combustibles.mjs';
+
+/** Campo de la API e idProducto de cada combustible, leídos de src/app/clases/combustibles.ts. */
+const COMBUSTIBLES = await combustiblesDeLaAplicacion();
 
 const DIAS_EN_DIARIO = 90;
 const ANOS_POR_DEFECTO = 2;
@@ -38,6 +40,7 @@ const REINTENTOS = 4;
 
 const argumentos = process.argv.slice(2);
 const soloAyer = argumentos.includes('--solo-ayer');
+const completarProductos = argumentos.includes('--completar-productos');
 const desdeArgumento = argumentos.find(a => a.startsWith('--desde='))?.slice('--desde='.length);
 
 const unDia = 86_400_000;
@@ -137,6 +140,18 @@ const desde = desdeArgumento ??
 const fechas = soloAyer ? [aIso(new Date(Date.now() - unDia))] : fechasAMuestrear(desde);
 const pendientes = fechas.filter(f => !yaDescargadas.has(f));
 
+/** Fechas ya guardadas a las que les falta algún producto de la lista. */
+async function fechasIncompletas() {
+  const incompletas = [];
+  for (const iso of fechas.filter(f => yaDescargadas.has(f))) {
+    const guardado = JSON.parse(await readFile(`${DIRECTORIO}/${iso}.json`, 'utf8'));
+    if (COMBUSTIBLES.some(({ idProducto }) => !(idProducto in guardado))) {
+      incompletas.push(iso);
+    }
+  }
+  return incompletas;
+}
+
 console.log(`Fechas a cubrir: ${fechas.length} (desde ${fechas.at(-1)} hasta ${fechas[0]})`);
 console.log(`Ya descargadas: ${fechas.length - pendientes.length}. Pendientes: ${pendientes.length}`);
 
@@ -155,6 +170,27 @@ for (const iso of pendientes) {
 }
 
 console.log(`Listo: ${hechas} fechas nuevas en ${DIRECTORIO}/`);
+
+if (completarProductos) {
+  const incompletas = await fechasIncompletas();
+  console.log(`Fechas a las que les falta algún combustible: ${incompletas.length}`);
+  let completadas = 0;
+  for (const iso of incompletas) {
+    try {
+      const guardado = JSON.parse(await readFile(`${DIRECTORIO}/${iso}.json`, 'utf8'));
+      const nuevo = aFicheroCompacto(await descargar(iso));
+      // Solo se añade lo que falta: lo ya guardado no se reescribe nunca.
+      for (const [idProducto, precios] of Object.entries(nuevo)) {
+        guardado[idProducto] ??= precios;
+      }
+      await writeFile(`${DIRECTORIO}/${iso}.json`, JSON.stringify(guardado), 'utf8');
+      completadas++;
+      console.log(`[${completadas}/${incompletas.length}] ${iso}: completada`);
+    } catch (error) {
+      console.error(`${iso}: FALLA al completar (${error.message})`);
+    }
+  }
+}
 
 // Si ninguna fecha pendiente se pudo bajar, la API está caída o ha cambiado: el workflow tiene
 // que salir en rojo. Con salida 0, en diciembre de 2026 pasó una semana sin datos sin que nada

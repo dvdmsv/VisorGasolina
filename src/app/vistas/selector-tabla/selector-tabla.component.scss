@@ -238,7 +238,7 @@
   align-items: center;
   gap: var(--vg-espacio-2);
   flex: 1 1 18rem;
-  max-width: 26rem;
+  max-width: 24rem;
 }
 
 .panel-orden-etiqueta {
@@ -249,6 +249,12 @@
 
 .panel-orden .selector-radio {
   flex: 1;
+}
+
+// En escritorio los botones del radio no se estiran; los del orden sí, para llenar su grupo.
+.panel-orden .boton-radio {
+  flex: 1;
+  padding: 0 var(--vg-espacio-3);
 }
 
 .conmutador-vista {

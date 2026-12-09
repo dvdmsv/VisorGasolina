@@ -66,11 +66,13 @@
       }
     </div>
 
+    @if (esCarburante()) {
     <div class="form-check form-switch conmutador">
       <input class="form-check-input" type="checkbox" role="switch" id="switchCalc"
              [checked]="modoCalculadora()" (change)="alternarCalculadora()">
       <label class="form-check-label" for="switchCalc">Calculadora de ahorro</label>
     </div>
+    }
 
     <div class="form-check form-switch conmutador">
       <input class="form-check-input" type="checkbox" role="switch" id="switchAbiertas"

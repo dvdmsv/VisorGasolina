@@ -2,9 +2,41 @@ import { describe, expect, it } from 'vitest';
 import {
   COMBUSTIBLE_POR_DEFECTO,
   campoCombustibleValido,
+  COMBUSTIBLES,
+  esCarburante,
   etiquetaCombustible,
+  productoDeCombustible,
   rutaValida
 } from './combustibles';
+
+describe('COMBUSTIBLES', () => {
+  // Cada uno es una ruta, un campo de la API y un producto: repetir cualquiera de los tres
+  // mezclaría dos combustibles en la misma página o en el mismo histórico.
+  it('no repite ruta, campo ni producto', () => {
+    for (const clave of ['ruta', 'campoApi', 'idProducto'] as const) {
+      expect(new Set(COMBUSTIBLES.map(c => c[clave])).size).toBe(COMBUSTIBLES.length);
+    }
+  });
+
+  it('el diésel sigue siendo el combustible por defecto', () => {
+    expect(COMBUSTIBLE_POR_DEFECTO.ruta).toBe('diesel');
+  });
+
+  it('el GLP usa su campo y su producto de la API', () => {
+    expect(productoDeCombustible('Precio Gases licuados del petróleo')).toBe('17');
+  });
+});
+
+describe('esCarburante', () => {
+  it('el AdBlue no lo es: no se gasta en llegar a la gasolinera', () => {
+    expect(esCarburante('Precio Adblue')).toBe(false);
+  });
+
+  it('los demás sí', () => {
+    expect(esCarburante('Precio Gasoleo A')).toBe(true);
+    expect(esCarburante('Precio Gases licuados del petróleo')).toBe(true);
+  });
+});
 
 describe('campoCombustibleValido', () => {
   it('acepta un campo conocido', () => {

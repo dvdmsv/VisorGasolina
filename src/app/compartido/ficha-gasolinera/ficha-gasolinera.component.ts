@@ -82,10 +82,27 @@ export class FichaGasolineraComponent {
 
   /**
    * Combustible que se está viendo. Arranca en el de la vista, pero se puede cambiar sin pedir
-   * nada: el fichero descargado trae los cuatro.
+   * nada: el fichero descargado trae todos los de la estación.
    */
   readonly combustibleVisto = signal<string | null>(null);
-  readonly combustibles = COMBUSTIBLES;
+
+  /** Productos de los que hay serie para esta estación; vacío mientras se descarga. */
+  private readonly productosConDatos = toSignal(
+    toObservable(computed(() => this.gasolinera().id ?? '')).pipe(
+      switchMap(id => this.historico.getProductos(id))
+    ),
+    { initialValue: [] as readonly string[] }
+  );
+
+  /**
+   * Con ocho combustibles, enseñarlos todos llenaba la ficha de botones que no llevan a nada: se
+   * ofrecen los que la estación vende, más el de la vista aunque aún no tenga histórico.
+   */
+  readonly combustibles = computed(() => {
+    const conDatos = new Set(this.productosConDatos());
+    const actual = this.combustible();
+    return COMBUSTIBLES.filter(c => c.campoApi === actual || conDatos.has(c.idProducto));
+  });
   readonly cerrar = output<void>();
 
   readonly rangos = RANGOS;

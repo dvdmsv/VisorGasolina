@@ -9,16 +9,22 @@ Ministerio desde el navegador y guarda las preferencias del usuario en su propio
 
 ## Qué hace
 
-- **Precios por provincia y localidad** de diésel, diésel premium, gasolina 95 y gasolina 98,
-  ordenados de más barato a más caro.
+- **Precios por provincia y localidad** de ocho productos: diésel, diésel premium, diésel
+  renovable, gasolina 95, gasolina 95 premium, gasolina 98, GLP (autogás) y AdBlue.
+- **Ordenar** por precio, por distancia o por coste total, según la búsqueda.
+- **Abierta o cerrada**: cada gasolinera dice si está abierta ahora y hasta cuándo, a partir del
+  horario que publica el Ministerio, y un filtro deja solo las abiertas.
 - **Comparación con la media**: los precios por debajo de la media de la zona se muestran en verde
   y los que están por encima, en rojo.
 - **Gasolineras cerca de mí**: con el permiso de ubicación del navegador, busca las estaciones en un
-  radio de 20 km y las ordena por distancia.
+  radio de 5 a 50 km (20 por defecto).
+- **Mapa** con todas las gasolineras de la búsqueda y su precio.
+- **Evolución del precio** de cada gasolinera: diario los últimos tres meses y semanal hacia atrás.
 - **Calculadora de ahorro**: calcula lo que cuesta *de verdad* repostar en cada gasolinera sumando
   el combustible que se gasta en llegar hasta ella y volver, y señala la mejor opción. Una
   gasolinera más barata pero lejana a menudo no compensa.
-- **Favoritos**: guarda las estaciones habituales en el navegador.
+- **Favoritos** con el precio de hoy, lo que han subido o bajado en una semana y cuál es la más
+  barata. Se guardan en el navegador y se pueden exportar e importar.
 - **Modo claro y oscuro**, que respeta la preferencia del sistema la primera vez.
 - **Pensada para el móvil**: pestañas de combustible siempre a mano, resultados en tarjetas y
   tabla completa en pantallas grandes.

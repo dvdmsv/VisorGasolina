@@ -82,7 +82,7 @@ src/
 `computed` el filtrado, la paginación y el cálculo de costes. No debe volver a acumular lógica de
 dominio: esa va a `clases/` (si es pura) o a un servicio.
 
-Las cuatro rutas de combustible comparten componente; el combustible activo lo decide la
+Las ocho rutas de combustible comparten componente; el combustible activo lo decide la
 preferencia guardada, no la ruta.
 
 ## Sistema de estilos

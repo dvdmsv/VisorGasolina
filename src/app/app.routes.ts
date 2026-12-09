@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { COMBUSTIBLES } from './clases/combustibles';
 import { SelectorTablaComponent } from './vistas/selector-tabla/selector-tabla.component';
 
-// Las cuatro rutas de combustible comparten componente: el combustible activo se decide
+// Las rutas de combustible comparten componente: el combustible activo se decide
 // por la preferencia guardada, no por la ruta.
 const rutasCombustible: Routes = COMBUSTIBLES.map(combustible => ({
   path: combustible.ruta,

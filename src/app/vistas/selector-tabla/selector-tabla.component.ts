@@ -18,7 +18,7 @@ import { FormsModule } from '@angular/forms';
 import { Gasolinera } from '../../clases/gasolinera';
 import { Localidad } from '../../clases/localidad';
 import { Provincia } from '../../clases/provincia';
-import { COMBUSTIBLES, campoCombustibleValido, etiquetaCombustible, productoDeCombustible } from '../../clases/combustibles';
+import { COMBUSTIBLES, campoCombustibleValido, esCarburante, etiquetaCombustible, productoDeCombustible } from '../../clases/combustibles';
 import { comoNombrePropio, mapearGasolineras, mapearLocalidades, mapearProvincias, precioMedio } from '../../clases/mapeo';
 import { provinciasCercanas } from '../../clases/limites-provincias';
 import { RADIOS_KM, RadioKm, margenEnGrados, radioValido } from '../../clases/radio';
@@ -131,7 +131,7 @@ export class SelectorTablaComponent implements OnInit {
   readonly etiquetasOrden = ETIQUETAS_ORDEN;
 
 
-  /** Segmento de la URL: las cuatro rutas de combustible comparten componente. */
+  /** Segmento de la URL: todas las rutas de combustible comparten componente. */
   private readonly segmentoRuta = toSignal(
     this.ruta.url.pipe(map(segmentos => segmentos[0]?.path ?? '')),
     { initialValue: '' }
@@ -145,6 +145,8 @@ export class SelectorTablaComponent implements OnInit {
   readonly radios = RADIOS_KM;
   readonly combustible = this.preferencias.combustible;
   readonly etiquetaGasolina = computed(() => etiquetaCombustible(this.combustible()));
+  /** Con el AdBlue no hay trayecto que sumar: la calculadora se oculta. */
+  readonly esCarburante = computed(() => esCarburante(this.combustible()));
 
   readonly precioMedio = computed(() => precioMedio(this.resultados()));
 
@@ -268,6 +270,9 @@ export class SelectorTablaComponent implements OnInit {
         }
         this.preferencias.set('gasolina', combustible.campoApi);
         this.preferencias.set('toolbar', combustible.ruta);
+        if (!combustible.esCarburante) {
+          this.modoCalculadora.set(false);
+        }
         this.repetirUltimaConsulta();
       });
     });

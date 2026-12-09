@@ -22,7 +22,7 @@
     </p>
 
     <div class="ficha-combustibles" role="group" aria-label="Combustible del gráfico">
-      @for (opcion of combustibles; track opcion.campoApi) {
+      @for (opcion of combustibles(); track opcion.campoApi) {
         <button type="button" class="boton-combustible"
                 [class.boton-combustible-activo]="campoActivo() === opcion.campoApi"
                 [attr.aria-pressed]="campoActivo() === opcion.campoApi"
