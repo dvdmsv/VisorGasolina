@@ -9,6 +9,7 @@
  *   npm run build
  *   node scripts/servir-con-cabeceras.mjs dist/visor-gasolina/browser &
  *   chrome --headless --remote-debugging-port=9222 --user-data-dir=/tmp/perfil &
+ *   (vale el Chromium de Playwright; con BASE=https://visorgasolina.netlify.app se prueba producción)
  *   node scripts/probar-en-navegador.mjs [ancho]
  */
 const CDP = process.env.CDP ?? 'http://localhost:9222';
@@ -305,6 +306,53 @@ comprobar('el radio elegido se recuerda',
   (await evaluar(`localStorage.getItem('pref.radio')`)) === '50');
 comprobar('el botón del radio activo se anuncia como pulsado',
   (await evaluar(`document.querySelector('.boton-radio[aria-pressed="true"]')?.textContent?.trim()`)) === '50 km');
+
+// --- Favoritos y alertas ---
+// SweetAlert2 se carga bajo demanda y se tematiza a mano, así que una subida de versión puede
+// dejar la alerta sin estilos o sin seguir el tema sin que ningún test unitario lo note.
+// La expresión va envuelta en !!: Runtime.evaluate no puede devolver un nodo del DOM por valor,
+// y sin convertirla a booleano la espera no se cumpliría nunca.
+const esperarA = async (expresion, ms = 5000) => {
+  for (let t = 0; t < ms; t += 200) {
+    if (await evaluar(`!!(${expresion})`)) return true;
+    await sleep(200);
+  }
+  return false;
+};
+const fondoOscuro = `(() => {
+  const [r, g, b] = getComputedStyle(document.querySelector('.swal2-popup')).backgroundColor.match(/\\d+/g).map(Number);
+  return (r + g + b) / 3 < 128;
+})()`;
+
+const guionesAntesDeAlerta = new Set(peticiones().filter(u => u.endsWith('.js')));
+const rotulo = await evaluar(`document.querySelector('[aria-label$=": guardar en favoritos"]')?.getAttribute('aria-label').split(':')[0]`);
+await evaluar(`document.querySelector('[aria-label$=": guardar en favoritos"]').click()`);
+comprobar('guardar un favorito saca una alerta', await esperarA(`document.querySelector('.swal2-popup')`));
+comprobar('SweetAlert2 no viaja en el paquete inicial, se pide al mostrar la alerta',
+  peticiones().some(u => u.endsWith('.js') && !guionesAntesDeAlerta.has(u)));
+comprobar('la alerta confirma que se ha guardado',
+  (await evaluar(`document.querySelector('.swal2-title')?.textContent ?? ''`)).includes('guardada en favoritos'));
+comprobar('la alerta tiene sus estilos y su icono',
+  await evaluar(`getComputedStyle(document.querySelector('.swal2-container')).position === 'fixed' &&
+    !!document.querySelector('.swal2-icon.swal2-success.swal2-icon-show')`));
+const temaAlerta = await evaluar(`document.documentElement.getAttribute('data-bs-theme')`);
+comprobar('la alerta sigue el tema', (await evaluar(fondoOscuro)) === (temaAlerta === 'dark'), `tema ${temaAlerta}`);
+comprobar('la alerta se cierra sola', await esperarA(`!document.querySelector('.swal2-container')`));
+comprobar('el botón pasa a quitar de favoritos',
+  await evaluar(`!!document.querySelector('[aria-label=${JSON.stringify(`${rotulo}: quitar de favoritos`)}]')`), rotulo);
+
+await evaluar(`document.querySelector('a[href="/favoritos"]').click()`);
+comprobar('la página de favoritos enseña la gasolinera guardada',
+  await esperarA(`location.pathname === '/favoritos' && document.querySelector('.boton-fav')`));
+await evaluar(`document.querySelector('.boton-fav').click()`);
+comprobar('quitarla pide confirmación con Sí y No',
+  await esperarA(`document.querySelector('.swal2-confirm')?.textContent.trim() === 'Sí' &&
+    document.querySelector('.swal2-cancel')?.textContent.trim() === 'No'`));
+await evaluar(`document.querySelector('.swal2-confirm').click()`);
+comprobar('al confirmar avisa de que se ha quitado',
+  await esperarA(`(document.querySelector('.swal2-title')?.textContent ?? '').includes('quitada de favoritos')`));
+await esperarA(`!document.querySelector('.swal2-container')`);
+comprobar('la lista de favoritos queda vacía', !(await evaluar(`!!document.querySelector('.boton-fav')`)));
 
 const errores = eventos
   .filter(e => e.method === 'Runtime.exceptionThrown' || (e.method === 'Log.entryAdded' && e.params.entry.level === 'error'))

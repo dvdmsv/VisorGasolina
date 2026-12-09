@@ -23,10 +23,11 @@ npm run generar:historico      # transpone datos/dias/ a una serie por estación
 
 ### Probar la interfaz en un navegador real
 
-`npm run probar:navegador [ancho]` recorre la aplicación y comprueba las 21 cosas que los tests
-unitarios no pueden ver: que la CSP no bloquea las teselas, que Leaflet no viaja en el paquete
-inicial, que el mapa dibuja marcadores y atribución, que el tema arrastra al mapa, que un filtro
-sin resultados se explica y que no se pide ningún listado nacional. Necesita tres cosas en marcha:
+`npm run probar:navegador [ancho]` recorre la aplicación y hace 56 comprobaciones que los tests
+unitarios no pueden ver: que la CSP no bloquea las teselas, que Leaflet y SweetAlert2 no viajan en
+el paquete inicial, que el mapa dibuja marcadores y atribución, que el tema arrastra al mapa y a las
+alertas, que un filtro sin resultados se explica, que guardar y quitar un favorito avisa y pide
+confirmación, y que no se pide ningún listado nacional. Necesita tres cosas en marcha:
 
 ```bash
 npm run build
@@ -34,6 +35,11 @@ npm run servir:cabeceras &     # sirve el build con la CSP real de netlify.toml,
 chrome --headless=new --remote-debugging-port=9222 --user-data-dir=/tmp/perfil &
 npm run probar:navegador 390   # y 1440 para escritorio
 ```
+
+Vale cualquier Chrome o Chromium. Si no hay uno instalado, sirve el de Playwright
+(`npx playwright install chromium`, que lo deja en `~/.cache/ms-playwright/chromium-*/`); en WSL
+hay que añadirle `--no-sandbox`. Con `BASE=https://visorgasolina.netlify.app` la misma batería se
+pasa **contra producción**, sin build ni servidor local.
 
 **El perfil de Chrome debe ser nuevo en cada tanda**: el permiso de geolocalización y la caché en
 disco se arrastran entre ejecuciones y dan falsos negativos (la propia batería vacía
