@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
 import { Gasolinera } from '../clases/gasolinera';
 import { productoDeCombustible } from '../clases/combustibles';
+import { diaIsoDeFechaApi, diaSiNoEsHoy } from '../clases/fecha-api';
 import { comoNombrePropio, mapearGasolineras } from '../clases/mapeo';
 import { PuntoSerie, puntosDe, resumirSerie } from '../compartido/ficha-gasolinera/historico.util';
 import { ApiGasolinerasService, CAMPO_PRECIO_PRODUCTO } from './api-gasolineras.service';
@@ -17,6 +18,11 @@ export interface PrecioFavorito {
   precioHoy: number | null;
   /** En euros, positiva si ha subido; null si el histórico no llega a una semana. */
   variacionSemana: number | null;
+  /**
+   * Día de los precios («16 de diciembre») si no son de hoy: cuando el Ministerio no publica el
+   * listado del momento, la API entrega el del último día publicado.
+   */
+  dia: string | null;
 }
 
 /** Clave de un favorito: las coordenadas, que es como los identifica FavoritosService. */
@@ -85,27 +91,32 @@ export class PreciosFavoritosService {
   private consultarGrupo(clave: string, grupo: readonly Gasolinera[]): Observable<[string, PrecioFavorito][]> {
     const [idProvincia, idProducto] = clave.split('/');
     const fallo = (): [string, PrecioFavorito][] =>
-      grupo.map(f => [claveFavorito(f), { estado: 'error', precioHoy: null, variacionSemana: null }]);
+      grupo.map(f => [claveFavorito(f), { estado: 'error', precioHoy: null, variacionSemana: null, dia: null }]);
     if (!idProvincia) {
       return of(fallo());
     }
 
     return this.api.getGasolinerasProvinciaProducto(idProvincia, idProducto).pipe(
       map(respuesta => {
+        const dia = diaSiNoEsHoy(respuesta.Fecha ?? '', new Date());
+        const diaIso = diaIsoDeFechaApi(respuesta.Fecha ?? '') ?? hoyEnEspana();
         const hoy = mapearGasolineras(respuesta.ListaEESSPrecio, CAMPO_PRECIO_PRODUCTO);
         const porId = new Map(hoy.filter(g => g.id).map(g => [g.id, g.precio]));
         const porCoordenadas = new Map(hoy.map(g => [claveFavorito(g), g.precio]));
         return grupo.map(f => ({
+          dia,
+          diaIso,
           favorito: f,
           precio: (f.id ? porId.get(f.id) : undefined) ?? porCoordenadas.get(claveFavorito(f)) ?? null
         }));
       }),
-      switchMap(precios => combineLatest(precios.map(({ favorito, precio }) =>
-        this.tendencia(favorito, idProducto, precio).pipe(
+      switchMap(precios => combineLatest(precios.map(({ dia, diaIso, favorito, precio }) =>
+        this.tendencia(favorito, idProducto, precio, diaIso).pipe(
           map((variacion): [string, PrecioFavorito] => [claveFavorito(favorito), {
             estado: precio === null ? 'sin-precio' : 'listo',
             precioHoy: precio,
-            variacionSemana: variacion
+            variacionSemana: variacion,
+            dia: precio === null ? null : dia
           }])
         )
       ))),
@@ -114,12 +125,17 @@ export class PreciosFavoritosService {
   }
 
   /** La tendencia es un extra: si el histórico falla o no existe, el precio de hoy se ve igual. */
-  private tendencia(favorito: Gasolinera, idProducto: string, precioHoy: number | null): Observable<number | null> {
+  private tendencia(
+    favorito: Gasolinera,
+    idProducto: string,
+    precioHoy: number | null,
+    diaIso: string
+  ): Observable<number | null> {
     if (precioHoy === null || !favorito.id) {
       return of(null);
     }
     return this.historico.getHistorico(favorito.id, idProducto).pipe(
-      map(({ fechas, precios }) => variacionSemanal(puntosDe(fechas, precios), precioHoy, hoyEnEspana())),
+      map(({ fechas, precios }) => variacionSemanal(puntosDe(fechas, precios), precioHoy, diaIso)),
       catchError(() => of(null))
     );
   }

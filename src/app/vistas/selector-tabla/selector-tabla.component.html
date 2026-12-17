@@ -116,10 +116,15 @@
       <p class="resumen-datos">
         {{ resumenRecuento() }}, precio medio de la zona
         <span class="cifra">{{ precioMedio() | precio }}</span>
-        @if (horaActualizacion()) {
+        @if (horaActualizacion() && !diaDatos()) {
           <span class="resumen-hora">Actualizado a las {{ horaActualizacion() }}</span>
         }
       </p>
+      @if (diaDatos()) {
+        <p class="resumen-aviso">
+          Precios del {{ diaDatos() }}: el Ministerio aún no ha publicado los de hoy.
+        </p>
+      }
     </header>
 
     <div class="barra-resultados">

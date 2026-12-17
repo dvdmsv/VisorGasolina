@@ -5,6 +5,8 @@
     {{ gasolinerasFav().length }} {{ gasolinerasFav().length === 1 ? 'estación guardada' : 'estaciones guardadas' }}.
     @if (cargandoPrecios()) {
       Actualizando los precios…
+    } @else if (hayPreciosDeHoy() && diaPrecios()) {
+      Precios del {{ diaPrecios() }}: el Ministerio aún no ha publicado los de hoy.
     } @else if (hayPreciosDeHoy()) {
       Precios de hoy, con lo que han cambiado en una semana.
     } @else {
@@ -51,7 +53,7 @@
                 <span class="cifra precio" [class.precio-guardado]="!fila.deHoy"
                       [title]="fila.deHoy ? 'Precio de hoy' : 'Precio al guardarla'">{{ fila.precio | precio }}</span>
                 @if (fila.masBarata) {
-                  <span class="etiqueta-mejor">La más barata hoy</span>
+                  <span class="etiqueta-mejor">La más barata{{ diaPrecios() ? '' : ' hoy' }}</span>
                 }
                 @if (fila.sinPrecioHoy) {
                   <span class="variacion">Sin precio hoy</span>
@@ -104,7 +106,7 @@
               <span class="cifra precio" [class.precio-guardado]="!fila.deHoy"
                     [title]="fila.deHoy ? 'Precio de hoy' : 'Precio al guardarla'">{{ fila.precio | precio }}</span>
               @if (fila.masBarata) {
-                <span class="etiqueta-mejor">La más barata hoy</span>
+                <span class="etiqueta-mejor">La más barata{{ diaPrecios() ? '' : ' hoy' }}</span>
               }
               @if (fila.sinPrecioHoy) {
                 <span class="variacion">Sin precio hoy</span>

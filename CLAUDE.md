@@ -155,8 +155,10 @@ preferencia guardada, no la ruta.
   100 % conserva dirección y municipio. Por eso es la clave del histórico. Está en
   `Gasolinera.id`, y es opcional porque los favoritos guardados antes de existir ese campo no lo
   tienen.
-- **Son 12 MB por fecha, sin comprimir y sin filtro por provincia** (`FiltroProvincia` sobre el
-  histórico responde 400). Pedirlo desde el navegador es imposible: 90 días serían 1,1 GB. De ahí
+- **Son 12 MB por fecha, sin comprimir.** En el dominio nuevo el histórico sí acepta
+  `FiltroProvincia`, `FiltroProvinciaProducto` y `FiltroMunicipio` (en el antiguo respondía 400), y
+  así lo usa el respaldo de un solo día; pero la serie de una estación necesitaría una petición
+  por fecha, y 90 días de una provincia grande pasan de 80 MB. De ahí
   la cadena en tres pasos:
 
 ```
@@ -249,6 +251,12 @@ Base: `https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarbu
   el dominio aparece en el servicio, en los dos scripts de `scripts/`, en los specs, en la CSP de
   `netlify.toml` y en la política de privacidad.
 
+- **El listado del momento puede llegar vacío para toda España** (`ListaEESSPrecio: []`, con
+  200 y `ResultadoConsulta: OK`). Pasó el 17-12-2026 hasta las 14:00, también con el listado
+  nacional, mientras el histórico seguía respondiendo. Por eso `ApiGasolinerasService` pide, si
+  llega vacío, el mismo filtro sobre `EstacionesTerrestresHist/{filtro}/{dd-MM-aaaa}/…` de ayer
+  (o anteayer, si ayer aún no está publicado), y la vista avisa con la `Fecha` de la respuesta de
+  que los precios no son de hoy. Una lista vacía **no se guarda en la caché en disco**.
 - Precios y coordenadas llegan como **texto con coma decimal** (`aNumero` en `clases/mapeo.ts`).
 - Campos con tilde: `Rótulo`, `Dirección`. Campo con espacios y paréntesis: `Longitud (WGS84)`.
 - **La API tiene un typo propio: devuelve `IDPovincia`**, sin la «r», en el listado de provincias y

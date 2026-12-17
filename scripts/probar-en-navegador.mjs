@@ -430,9 +430,10 @@ comprobar('el botón pasa a quitar de favoritos',
 await evaluar(`document.querySelector('a[href="/favoritos"]').click()`);
 comprobar('la página de favoritos enseña la gasolinera guardada',
   await esperarA(`location.pathname === '/favoritos' && document.querySelector('.boton-fav')`));
-// Antes enseñaba el precio del día en que se guardó; ahora pide el de hoy a la API.
+// Antes enseñaba el precio del día en que se guardó; ahora pide el de hoy a la API. Si el
+// Ministerio no ha publicado el listado del momento, son los del último día publicado y lo dice.
 comprobar('favoritos enseña el precio de hoy',
-  await esperarA(`document.querySelector('.subtitulo')?.textContent.includes('Precios de hoy') &&
+  await esperarA(`/Precios de hoy|Precios del \\d/.test(document.querySelector('.subtitulo')?.textContent ?? '') &&
     !document.querySelector('.precio-guardado')`, 10000),
   await evaluar(`document.querySelector('.subtitulo')?.textContent.trim()`));
 await evaluar(`document.querySelector('.boton-fav').click()`);

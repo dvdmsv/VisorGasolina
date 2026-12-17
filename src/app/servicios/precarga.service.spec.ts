@@ -7,6 +7,8 @@ import { CacheRespuestasService } from './cache-respuestas.service';
 import { UbicacionService } from './ubicacion.service';
 
 const BASE = 'https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes';
+/** Con una estación basta: una lista vacía haría que el servicio pidiera el histórico de respaldo. */
+const CON_DATOS = '{"ListaEESSPrecio":[{"IDEESS":"1"}]}';
 /** Plaza Mayor de Madrid: la tabla de límites propone Madrid (28) y Toledo (45). */
 const MADRID = { coords: { latitude: 40.4155, longitude: -3.7074 } } as GeolocationPosition;
 
@@ -45,8 +47,8 @@ describe('PrecargaService', () => {
     await TestBed.inject(PrecargaService).iniciar();
 
     // Gasóleo A (producto 4) en Madrid y Toledo: unos 414 KB en total.
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/28/4`).flush('{"ListaEESSPrecio":[]}');
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/45/4`).flush('{"ListaEESSPrecio":[]}');
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/28/4`).flush(CON_DATOS);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/45/4`).flush(CON_DATOS);
   });
 
   it('no pide la ubicación si el permiso no estaba concedido', async () => {
@@ -79,8 +81,8 @@ describe('PrecargaService', () => {
     await TestBed.inject(PrecargaService).iniciar();
 
     // Gasolina 98 es el producto 3.
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/28/3`).flush('{"ListaEESSPrecio":[]}');
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/45/3`).flush('{"ListaEESSPrecio":[]}');
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/28/3`).flush(CON_DATOS);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/45/3`).flush(CON_DATOS);
   });
 
   it('no se repite si se llama dos veces', async () => {
@@ -89,8 +91,8 @@ describe('PrecargaService', () => {
     const servicio = TestBed.inject(PrecargaService);
 
     await servicio.iniciar();
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/28/4`).flush('{"ListaEESSPrecio":[]}');
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/45/4`).flush('{"ListaEESSPrecio":[]}');
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/28/4`).flush(CON_DATOS);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/45/4`).flush(CON_DATOS);
 
     await servicio.iniciar();
 

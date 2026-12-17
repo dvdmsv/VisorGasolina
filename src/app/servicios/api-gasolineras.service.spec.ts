@@ -14,6 +14,12 @@ const respuestaVacia: RespuestaEstaciones = {
   ListaEESSPrecio: []
 };
 
+/** Basta una estación: lo que importa es que la lista no llegue vacía. */
+const respuestaConDatos = {
+  ...respuestaVacia,
+  ListaEESSPrecio: [{ IDEESS: '1' }]
+} as unknown as RespuestaEstaciones;
+
 describe('ApiGasolinerasService', () => {
   let servicio: ApiGasolinerasService;
   let http: HttpTestingController;
@@ -50,14 +56,14 @@ describe('ApiGasolinerasService', () => {
     servicio.getGasolinerasProvincia('28').subscribe(r => recibidas.push(r));
     servicio.getLocalidades('28').subscribe(r => recibidas.push(r));
 
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaConDatos);
 
     expect(recibidas).toHaveLength(2);
   });
 
   it('no repite la petición de una provincia ya consultada', () => {
     servicio.getGasolinerasProvincia('28').subscribe();
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaConDatos);
 
     servicio.getGasolinerasProvincia('28').subscribe();
     http.expectNone(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`);
@@ -65,11 +71,11 @@ describe('ApiGasolinerasService', () => {
 
   it('pide de nuevo los datos tras borrar la caché', () => {
     servicio.getGasolinerasProvincia('28').subscribe();
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaConDatos);
 
     servicio.borrarCache();
     servicio.getGasolinerasProvincia('28').subscribe();
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaConDatos);
   });
 
   it('reutiliza la respuesta cacheada de provincias', () => {
@@ -90,9 +96,66 @@ describe('ApiGasolinerasService', () => {
 
     await vi.advanceTimersByTimeAsync(2000);
 
-    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroMunicipio/4276`).flush(respuestaVacia);
+    http.expectOne(`${BASE}/EstacionesTerrestres/FiltroMunicipio/4276`).flush(respuestaConDatos);
     expect(recibidas).toHaveLength(1);
     vi.useRealTimers();
+  });
+
+  describe('respaldo con el último día publicado si el listado llega vacío', () => {
+    const HIST = `${BASE}/EstacionesTerrestresHist`;
+    const deAyer = { ...respuestaConDatos, Fecha: '16/12/2026 0:00:00' };
+
+    beforeEach(() => vi.useFakeTimers({ now: new Date('2026-12-17T12:00:00Z'), toFake: ['Date'] }));
+    afterEach(() => vi.useRealTimers());
+
+    it('provincia: pide el histórico de ayer y entrega su respuesta', () => {
+      const recibidas: RespuestaEstaciones[] = [];
+      servicio.getGasolinerasProvincia('28').subscribe(r => recibidas.push(r));
+
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+      http.expectOne(`${HIST}/FiltroProvincia/16-12-2026/28`).flush(deAyer);
+
+      expect(recibidas).toEqual([deAyer]);
+    });
+
+    it('municipio: usa el mismo filtro sobre el histórico', () => {
+      const recibidas: RespuestaEstaciones[] = [];
+      servicio.getGasolinerasLocalidad('4354').subscribe(r => recibidas.push(r));
+
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroMunicipio/4354`).flush(respuestaVacia);
+      http.expectOne(`${HIST}/FiltroMunicipio/16-12-2026/4354`).flush(deAyer);
+
+      expect(recibidas).toEqual([deAyer]);
+    });
+
+    it('si ayer aún no está publicado, prueba anteayer', () => {
+      const recibidas: RespuestaEstaciones[] = [];
+      servicio.getGasolinerasProvincia('28').subscribe(r => recibidas.push(r));
+
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+      http.expectOne(`${HIST}/FiltroProvincia/16-12-2026/28`)
+        .flush({ ResultadoConsulta: 'fecha posterior' }, { status: 400, statusText: 'Bad Request' });
+      http.expectOne(`${HIST}/FiltroProvincia/15-12-2026/28`).flush(deAyer);
+
+      expect(recibidas).toEqual([deAyer]);
+    });
+
+    it('si el histórico también falla, es un error y no una lista vacía', () => {
+      let error: unknown = null;
+      servicio.getGasolinerasProvincia('28').subscribe({ error: e => (error = e) });
+
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaVacia);
+      http.expectOne(`${HIST}/FiltroProvincia/16-12-2026/28`).flush('', { status: 503, statusText: 'x' });
+      http.expectOne(`${HIST}/FiltroProvincia/15-12-2026/28`).flush('', { status: 503, statusText: 'x' });
+
+      expect(error).not.toBeNull();
+    });
+
+    it('con datos del momento no toca el histórico', () => {
+      servicio.getGasolinerasProvincia('28').subscribe();
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvincia/28`).flush(respuestaConDatos);
+      http.expectNone(r => r.url.includes('EstacionesTerrestresHist'));
+    });
   });
 
   describe('gasolineras de una provincia y un combustible', () => {
@@ -108,25 +171,25 @@ describe('ApiGasolinerasService', () => {
 
       const peticion = http.expectOne(URL);
       expect(peticion.request.responseType).toBe('text');
-      peticion.flush(JSON.stringify(respuestaVacia));
+      peticion.flush(JSON.stringify(respuestaConDatos));
     });
 
     it('guarda lo descargado para las visitas siguientes', async () => {
       servicio.getGasolinerasProvinciaProducto(PROVINCIA, PRODUCTO).subscribe();
       await Promise.resolve();
-      http.expectOne(URL).flush(JSON.stringify(respuestaVacia));
+      http.expectOne(URL).flush(JSON.stringify(respuestaConDatos));
 
-      expect(cache.guardar).toHaveBeenCalledWith(URL, JSON.stringify(respuestaVacia));
+      expect(cache.guardar).toHaveBeenCalledWith(URL, JSON.stringify(respuestaConDatos));
     });
 
     it('sirve la copia guardada sin tocar la red', async () => {
-      vi.mocked(cache.leer).mockResolvedValue(JSON.stringify(respuestaVacia));
+      vi.mocked(cache.leer).mockResolvedValue(JSON.stringify(respuestaConDatos));
 
       const recibido = await new Promise(resolver =>
         servicio.getGasolinerasProvinciaProducto(PROVINCIA, PRODUCTO).subscribe(resolver)
       );
 
-      expect(recibido).toEqual(respuestaVacia);
+      expect(recibido).toEqual(respuestaConDatos);
       http.expectNone(URL);
     });
 
@@ -139,13 +202,13 @@ describe('ApiGasolinerasService', () => {
       await Promise.resolve();
 
       expect(cache.borrar).toHaveBeenCalledWith(URL);
-      http.expectOne(URL).flush(JSON.stringify(respuestaVacia));
+      http.expectOne(URL).flush(JSON.stringify(respuestaConDatos));
     });
 
     it('no repite la petición de una provincia y combustible ya consultados', async () => {
       servicio.getGasolinerasProvinciaProducto(PROVINCIA, PRODUCTO).subscribe();
       await Promise.resolve();
-      http.expectOne(URL).flush(JSON.stringify(respuestaVacia));
+      http.expectOne(URL).flush(JSON.stringify(respuestaConDatos));
 
       servicio.getGasolinerasProvinciaProducto(PROVINCIA, PRODUCTO).subscribe();
       await Promise.resolve();
@@ -157,13 +220,36 @@ describe('ApiGasolinerasService', () => {
     it('cachea cada combinación por separado', async () => {
       servicio.getGasolinerasProvinciaProducto('42', '4').subscribe();
       await Promise.resolve();
-      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/42/4`).flush(JSON.stringify(respuestaVacia));
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/42/4`).flush(JSON.stringify(respuestaConDatos));
 
       servicio.getGasolinerasProvinciaProducto('42', '1').subscribe();
       await Promise.resolve();
-      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/42/1`).flush(JSON.stringify(respuestaVacia));
+      http.expectOne(`${BASE}/EstacionesTerrestres/FiltroProvinciaProducto/42/1`).flush(JSON.stringify(respuestaConDatos));
 
       expect(servicio.provinciaProductoEnCache('42', '3')).toBe(false);
+    });
+
+    it('no guarda una respuesta vacía', async () => {
+      vi.useFakeTimers({ now: new Date('2026-12-17T12:00:00Z'), toFake: ['Date'] });
+      servicio.getGasolinerasProvinciaProducto(PROVINCIA, PRODUCTO).subscribe();
+      await Promise.resolve();
+      http.expectOne(URL).flush(JSON.stringify(respuestaVacia));
+      http.expectOne(`${BASE}/EstacionesTerrestresHist/FiltroProvinciaProducto/16-12-2026/42/4`).flush(respuestaConDatos);
+
+      expect(cache.guardar).not.toHaveBeenCalled();
+      vi.useRealTimers();
+    });
+
+    it('descarta una copia guardada vacía', async () => {
+      vi.mocked(cache.leer).mockResolvedValue(JSON.stringify(respuestaVacia));
+      vi.spyOn(cache, 'borrar').mockResolvedValue();
+
+      servicio.getGasolinerasProvinciaProducto(PROVINCIA, PRODUCTO).subscribe();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(cache.borrar).toHaveBeenCalledWith(URL);
+      http.expectOne(URL).flush(JSON.stringify(respuestaConDatos));
     });
 
     it('rechaza identificadores que no sean numéricos, sin llamar a la API', async () => {

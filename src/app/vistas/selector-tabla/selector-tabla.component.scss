@@ -216,6 +216,15 @@
   display: block;
 }
 
+/* Precios de un día anterior: el Ministerio no ha publicado los de hoy. */
+.resumen-aviso {
+  margin: var(--vg-espacio-2) 0 0;
+  padding: var(--vg-espacio-2) var(--vg-espacio-3);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-warning-bg-subtle);
+  color: var(--bs-warning-text-emphasis);
+}
+
 .estado-vacio {
   display: grid;
   justify-items: center;

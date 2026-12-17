@@ -23,8 +23,13 @@ function estacionApi(id: string, precio: string, latitud = '40,41', longitud = '
   } as EstacionApi;
 }
 
+/** El campo `Fecha` de hoy, como lo escribe la API («17/12/2026»). */
+const HOY_API = new Intl.DateTimeFormat('es-ES', {
+  timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric'
+}).format(new Date());
+
 const respuesta = (...estaciones: EstacionApi[]): RespuestaEstaciones =>
-  ({ Fecha: '09/12/2026 10:00:00', ListaEESSPrecio: estaciones, ResultadoConsulta: 'OK' });
+  ({ Fecha: `${HOY_API} 10:00:00`, ListaEESSPrecio: estaciones, ResultadoConsulta: 'OK' });
 
 describe('variacionSemanal', () => {
   const puntos = [
@@ -78,8 +83,19 @@ describe('PreciosFavoritosService', () => {
 
     const precios = await firstValueFrom(servicio().consultar([favorito()]));
 
-    expect(precios.get(claveFavorito(favorito()))).toEqual({ estado: 'listo', precioHoy: 1.439, variacionSemana: null });
+    expect(precios.get(claveFavorito(favorito()))).toEqual({ estado: 'listo', precioHoy: 1.439, variacionSemana: null, dia: null });
     expect(api.getGasolinerasProvinciaProducto).toHaveBeenCalledWith('28', '4');
+  });
+
+  it('si la API entrega el último día publicado, dice de qué día son los precios', async () => {
+    api.getGasolinerasProvinciaProducto.mockReturnValue(of({
+      ...respuesta(estacionApi('1001', '1,439')),
+      Fecha: '16/12/2025 0:00:00'
+    }));
+
+    const precios = await firstValueFrom(servicio().consultar([favorito()]));
+
+    expect(precios.get(claveFavorito(favorito()))?.dia).toBe('16 de diciembre');
   });
 
   it('un favorito antiguo sin id se encuentra por coordenadas', async () => {

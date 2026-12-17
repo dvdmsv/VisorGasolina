@@ -48,6 +48,10 @@ export class FavoritosComponent {
   readonly hayPreciosDeHoy = computed(() =>
     [...(this.precios()?.values() ?? [])].some(p => p.estado === 'listo'));
 
+  /** Día de los precios si no son de hoy (ver PrecioFavorito.dia). */
+  readonly diaPrecios = computed(() =>
+    [...(this.precios()?.values() ?? [])].find(p => p.estado === 'listo' && p.dia)?.dia ?? null);
+
   /** Lo que pinta cada fila: el precio de hoy si lo hay, o el guardado como respaldo. */
   readonly filas = computed(() => {
     const precios = this.precios();

@@ -15,6 +15,7 @@ import { DestroyRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
+import { diaSiNoEsHoy } from '../../clases/fecha-api';
 import { Gasolinera } from '../../clases/gasolinera';
 import { Localidad } from '../../clases/localidad';
 import { Provincia } from '../../clases/provincia';
@@ -156,6 +157,12 @@ export class SelectorTablaComponent implements OnInit {
     const hora = partes.length > 1 ? partes[1] : '';
     return hora.split(':').slice(0, 2).join(':');
   });
+
+  /**
+   * Día de los precios si no son de hoy («16 de diciembre»): cuando el Ministerio no publica el
+   * listado del momento, la API de este proyecto entrega el del último día publicado.
+   */
+  readonly diaDatos = computed(() => diaSiNoEsHoy(this.fechaActualizacion(), this.ahora()));
 
   /** Resultados tras el filtro por nombre y, si procede, el cálculo de coste del trayecto. */
   readonly gasolineras = computed(() => {
