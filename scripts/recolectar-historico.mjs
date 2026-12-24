@@ -192,8 +192,8 @@ if (completarProductos) {
   }
 }
 
-// Si ninguna fecha pendiente se pudo bajar, la API está caída o ha cambiado: el workflow tiene
-// que salir en rojo. Con salida 0, en diciembre de 2026 pasó una semana sin datos sin que nada
+// Si ninguna fecha pendiente se pudo bajar, la API está caída o ha cambiado: el script tiene
+// que terminar con error. Con salida 0, en diciembre de 2026 pasó una semana sin datos sin que nada
 // avisara (el Ministerio dejó el dominio antiguo respondiendo 503).
 if (pendientes.length > 0 && hechas === 0) {
   process.exitCode = 1;

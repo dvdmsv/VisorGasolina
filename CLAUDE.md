@@ -164,13 +164,17 @@ preferencia guardada, no la ruta.
 ```
 API ──► datos/dias/{aaaa-mm-dd}.json ──► datos/generado/historico/{IDEESS}.json ──► navegador
      recolectar-historico.mjs      generar-historico.mjs (prebuild)      2,8 KB por ficha
-       (workflow diario)                (no toca la API)
+           (a mano)                     (no toca la API)
 ```
 
 - **Lo que se versiona está partido por fecha y lo que se descarga, por estación.** Son los dos
   formatos opuestos a propósito: por fecha nada se reescribe nunca y git no engorda; por estación
   el navegador baja 2,8 KB en vez de 1,3 MB. Partir por municipio no sirve: la mediana son 4
   series, pero Madrid capital tiene 710.
+- **Se actualiza a mano**: `npm run recolectar:historico`, commit de `datos/dias/` y push. Hubo un
+  workflow diario de GitHub y se retiró en diciembre de 2026, porque la API no acepta conexiones
+  desde los runners de GitHub (`fetch failed`); desde una conexión doméstica en España sí. El script
+  rellena solo los huecos, así que da igual cuántos días pasen entre una vez y otra.
 - **El muestreo es decreciente**: diario los últimos 90 días y semanal hacia atrás. Dos años en
   diario serían 730 descargas de 12 MB para una resolución que nadie mira.
 - `datos/generado/` **no se versiona**: lo rehace el `prebuild` en cada build, también en Netlify.
