@@ -1,0 +1,31 @@
+name: Vigilancia de la API
+
+# Pide a la API del Ministerio lo mismo que la web y comprueba que la respuesta sigue teniendo la
+# forma que espera la aplicación. Si falla, GitHub avisa por correo.
+#
+# Existe porque en diciembre de 2026 el Ministerio cambió de dominio, el antiguo empezó a
+# responder 503 y la web estuvo una semana sin datos sin que nada avisara.
+on:
+  schedule:
+    # 07:00 UTC: después del workflow del histórico y antes de que haya mucho uso.
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # Sin npm ci: el script solo usa fetch y lee la lista de combustibles del código.
+      - name: Comprobar la API del Ministerio
+        run: npm run vigilar:api

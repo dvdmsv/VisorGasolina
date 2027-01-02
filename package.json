@@ -11,6 +11,7 @@
     "generar:limites": "node scripts/generar-limites-provincias.mjs",
     "servir:cabeceras": "node scripts/servir-con-cabeceras.mjs dist/visor-gasolina/browser",
     "probar:navegador": "node scripts/probar-en-navegador.mjs",
+    "vigilar:api": "node scripts/vigilar-api.mjs",
     "prebuild": "node scripts/generar-historico.mjs",
     "recolectar:historico": "node scripts/recolectar-historico.mjs",
     "generar:historico": "node scripts/generar-historico.mjs"
